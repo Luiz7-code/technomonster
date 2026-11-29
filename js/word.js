@@ -138,6 +138,9 @@ function initGroundSegments() {
 }
 
 function resetGame() {
+  if (typeof tutorial !== 'undefined') {
+    tutorial.active=false;tutorial.justCompleted=false;tutorial.banner=0;
+  }
   visualClean = 0;
   lives = 3;
   phase = 1;
@@ -213,6 +216,7 @@ function showMessage(text) {
 }
 
 function triggerGameOver() {
+  if (tutorial.active && gameState === 'PLAYING') { tutorialRetry('Vamos tentar de novo. No treino, suas vidas são preservadas.'); return; }
   if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
   if (!scoreSaved) {
     saveScore(playerName || "JOGADOR", scoreBase + Math.floor(distance));
@@ -223,6 +227,7 @@ function triggerGameOver() {
 
 function updateWorld() {
   if (groundSegments.length === 0) initGroundSegments();
+  if (tutorial.active) tutorialBeforeUpdate();
 
   spawnTimer++;
   ecopontoTimer++;
@@ -234,7 +239,7 @@ function updateWorld() {
   for (const msg of floatingMessages) { msg.y -= 1; msg.alpha -= 0.02; }
   floatingMessages = floatingMessages.filter(msg => msg.alpha > 0);
 
-  speed = baseSpeed + Math.floor(distance / 400) * 0.4;
+  if (!tutorial.active) speed = baseSpeed + Math.floor(distance / 400) * 0.4;
 
   if (typeof player !== 'undefined' && player.update) player.update();
 
@@ -247,7 +252,7 @@ function updateWorld() {
   if (lastSeg && (lastSeg.x + lastSeg.width) < canvas.width + 600) {
     let newStartX = lastSeg.x + lastSeg.width;
 
-    if (distance >= nextSeaDistance && lastSeg.type === 'ASPHALT') {
+    if (!tutorial.active && distance >= nextSeaDistance && lastSeg.type === 'ASPHALT') {
       let isMega = Math.random() < GAME_CONFIG.SEA_MEGA.SPAWN_CHANCE;
       let seaCfg = isMega ? GAME_CONFIG.SEA_MEGA : GAME_CONFIG.SEA_NORMAL;
       let seaWidth = seaCfg.PLAT_COUNT * seaCfg.PLAT_SPACING + 180;
@@ -317,9 +322,9 @@ function updateWorld() {
     }
   }
 
-  if (spawnTimer % 55 === 0) spawnElements();
+  if (!tutorial.active && spawnTimer % 55 === 0) spawnElements();
 
-  if (ecopontoTimer > GAME_CONFIG.ECOPONTO_INTERVAL && !ecopontoBuilding) {
+  if (!tutorial.active && ecopontoTimer > GAME_CONFIG.ECOPONTO_INTERVAL && !ecopontoBuilding) {
     let spawnX = canvas.width + 100;
     if (!isPositionOverSea(spawnX) && !isPositionOverSea(spawnX + GAME_CONFIG.ECOPONTO_WIDTH)) {
       ecopontoBuilding = { x: spawnX, width: GAME_CONFIG.ECOPONTO_WIDTH, height: GAME_CONFIG.ECOPONTO_HEIGHT };
@@ -394,11 +399,18 @@ function updateWorld() {
       ecopontoBuilding = null;
     }
   }
+  if (tutorial.active) tutorialAfterUpdate();
 }
 
 function continueFromEcoponto() {
+  if (tutorial.active) { player.reset();tutorialPrepare(9);gameState='PLAYING';return; }
   phase++;
+  tutorial.justCompleted=false;
   gameState = 'PLAYING';
+}
+
+function finishEcopontoRun() {
+  if (tutorial.active) tutorialRelease(false); else triggerGameOver();
 }
 
 function spawnElements() {

@@ -29,14 +29,21 @@ function drawStartScreen() {
   drawParallaxCity();artRect(0,0,canvas.width,canvas.height,'#102d35b8');
   uiScreenTitle('TECHNOMONSTER',canvas.height/2-110);
   const end=uiScreenCopy(`Olá, ${playerName||'JOGADOR'}! Limpe a cidade para fazê-la brilhar novamente.`,canvas.height/2-50);
-  uiScreenCopy('Pressione Espaço ou ↑ para iniciar',end+36,{color:'#bce3a7',size:20});
+  uiScreenCopy('Espaço ou ↑ para iniciar',end+28,{color:'#bce3a7',size:20});
 }
 function drawEcopontoOverlay() {
   artRect(0,0,canvas.width,canvas.height,'#0f172af2');
-  uiScreenTitle(`Fase ${phase} concluída!`,canvas.height/2-150);
+  uiScreenTitle(tutorial.active?'Entrega concluída!':`Fase ${phase} concluída!`,canvas.height/2-150);
   typeText(`${scoreBase+Math.floor(distance)} PTS`,canvas.width/2,canvas.height/2-98,{role:'score',align:'center'});
-  uiScreenCopy('Eletrônicos depositados! Você ganhou sementes para a próxima etapa.',canvas.height/2-56,{size:18,color:'#bce3a7'});
-  uiDrawActions('ECOPONTO_PAUSE',['Próxima fase','Finalizar corrida'],ecopontoOption);
+  uiScreenCopy(tutorial.active?'+2 sementes e +30 pontos! Agora tente completar o circuito final.':'Eletrônicos depositados! Você ganhou sementes para a próxima etapa.',canvas.height/2-56,{size:18,color:'#bce3a7'});
+  uiDrawActions('ECOPONTO_PAUSE',tutorial.active?['Desafio final','Sair do treino']:['Próxima fase','Finalizar corrida'],ecopontoOption);
+}
+function drawTutorialComplete() {
+  artRect(0,0,canvas.width,canvas.height,'#0f172af2');
+  uiScreenTitle('Tutorial concluído!',canvas.height/2-150);
+  typeText('CIRCUITO COMPLETO',canvas.width/2,canvas.height/2-98,{role:'label',size:18,color:'#bce3a7',align:'center'});
+  uiScreenCopy('Você alcançou as duas plataformas, coletou os itens e passou pelo drone!',canvas.height/2-56,{size:18,color:'#e0e8da'});
+  uiDrawActions('ECOPONTO_PAUSE',['Voltar ao menu','Repetir tutorial'],ecopontoOption);
 }
 function drawGameOverScreen() {
   artRect(0,0,canvas.width,canvas.height,'#0f172af8');

@@ -1,10 +1,15 @@
 // Title-screen presentation and navigation. No simulation state is advanced here.
 const TITLE_OPTIONS = [
-  ['JOGAR', 'NICKNAME'], ['TUTORIAL', 'TUTORIAL'], ['CONTROLES', 'CONTROLS'],
+  ['JOGAR', 'NICKNAME'], ['TUTORIAL', 'GUIDED_RUN'], ['CONTROLES', 'CONTROLS'],
   ['RECORDES', 'RECORDS'], ['CRÉDITOS', 'CREDITS']
 ];
 const TITLE_STATES = ['MENU', 'TUTORIAL', 'CONTROLS', 'RECORDS', 'CREDITS'];
-const titleUI = { pending: null, start: 0, hover: -1, focus: [0,0,0,0,0], last: 0 };
+const titleUI = { pending: null, start: 0, hover: -1, focus: [0,0,0,0,0], last: 0, panelOption: 0 };
+function titlePanelActions() {
+  if (gameState==='CONTROLS') return [['GUIA','TUTORIAL'],['VOLTAR','MENU']];
+  if (gameState==='TUTORIAL') return [['PRATICAR','GUIDED_RUN'],['VOLTAR','MENU']];
+  return [['VOLTAR','MENU']];
+}
 function titleLayout() {
   const portrait=canvas.width/canvas.height<1.1;
   const w=portrait?440:Math.min(1280,Math.max(960,canvas.width)),h=portrait?Math.max(900,440*canvas.height/canvas.width):720;
@@ -12,17 +17,22 @@ function titleLayout() {
   return {portrait,w,h,scale,x:(canvas.width-w*scale)/2,y:(canvas.height-h*scale)/2};
 }
 function titleButtons(l,menuPreview=false) {
-  if(gameState!=='MENU'&&!menuPreview) return [{x:l.w/2-115,y:l.h-104,w:230,h:48}];
+  if(gameState!=='MENU'&&!menuPreview) {
+    const count=titlePanelActions().length,w=count===1?230:Math.min(230,(l.w-60)/2);
+    return Array.from({length:count},(_,i)=>({x:(l.w-count*w-(count-1)*12)/2+i*(w+12),y:l.h-104,w,h:48}));
+  }
   const x=l.portrait?42:84,y=l.portrait?296:305;
   return TITLE_OPTIONS.map((_,i)=>({x,y:y+i*62,w:l.portrait?l.w-84:350,h:51}));
 }
 function titleActivate(index) {
-  if(titleUI.pending!==null) return;
+  if(titleUI.pending!==null || tutorialPromptVisible()) return;
   if(gameState==='MENU') menuOption=index;
-  titleUI.pending=gameState==='MENU'?TITLE_OPTIONS[index][1]:'MENU';
+  const target=gameState==='MENU'?TITLE_OPTIONS[index][1]:titlePanelActions()[index][1];
+  titleUI.pending=target;
   titleUI.start=performance.now();
 }
 function titleKey(e) {
+  if(tutorialPromptKey(e)) return true;
   if(!TITLE_STATES.includes(gameState)) return false;
   if(['ArrowUp','ArrowDown','KeyW','KeyS','Enter','Space','Escape','Tab'].includes(e.code)) e.preventDefault();
   if(titleUI.pending!==null) return true;
@@ -30,17 +40,25 @@ function titleKey(e) {
     if(['ArrowUp','KeyW'].includes(e.code) || (e.code==='Tab'&&e.shiftKey)) menuOption=(menuOption+4)%5;
     if(['ArrowDown','KeyS'].includes(e.code) || (e.code==='Tab'&&!e.shiftKey)) menuOption=(menuOption+1)%5;
     if(e.code==='Enter'||e.code==='Space') titleActivate(menuOption);
-  } else if(['Enter','Space','Escape'].includes(e.code)) titleActivate(0);
+  } else {
+    const count=titlePanelActions().length;
+    if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyW','KeyS','Tab'].includes(e.code)) {
+      e.preventDefault();titleUI.panelOption=(titleUI.panelOption+1)%count;
+    }
+    if(['Enter','Space'].includes(e.code)) titleActivate(titleUI.panelOption);
+    if(e.code==='Escape') titleActivate(count-1);
+  }
   return true;
 }
 function titlePointer(e,click=false) {
+  if(tutorialPromptPointer(e,click)) return true;
   if(!TITLE_STATES.includes(gameState)) {canvas.style.cursor='default';return false;}
   const rect=canvas.getBoundingClientRect(),l=titleLayout();
   const x=((e.clientX-rect.left)*canvas.width/rect.width-l.x)/l.scale;
   const y=((e.clientY-rect.top)*canvas.height/rect.height-l.y)/l.scale;
   const idx=titleButtons(l).findIndex(b=>x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h);
   titleUI.hover=idx;canvas.style.cursor=idx>=0?'pointer':'default';
-  if(idx>=0 && titleUI.pending===null) {if(gameState==='MENU')menuOption=idx;if(click)titleActivate(idx);}
+  if(idx>=0 && titleUI.pending===null) {if(gameState==='MENU')menuOption=idx;else titleUI.panelOption=idx;if(click)titleActivate(idx);}
   return true;
 }
 canvas.addEventListener('pointermove',e=>titlePointer(e));
@@ -191,7 +209,7 @@ function titlePanel(l) {
     y=titleWrap('Primeiro Broto — trilha original da abertura, criada com assistência do Codex por síntese digital, sem samples externos.',x+32,y+12,w-64,18);
     titleWrap('Fontes: Fraunces e Nunito Sans · SIL Open Font License 1.1.',x+32,y+16,w-64,18);
   }
-  titleButton(titleButtons(l)[0],'VOLTAR',true,0,0);
+  titleButtons(l).forEach((b,i)=>titleButton(b,titlePanelActions()[i][0],titleUI.panelOption===i,titleUI.panelOption===i?1:0,i));
 }
 function drawTitleScreen(menuPreview=false) {
   const now=performance.now(),dt=Math.min(50,now-(titleUI.last||now));titleUI.last=now;
@@ -211,7 +229,11 @@ function drawTitleScreen(menuPreview=false) {
   if(titleUI.pending!==null) {
     const progress=Math.min(1,(now-titleUI.start)/220);
     ctx.fillStyle=`rgba(14,29,37,${progress*.8})`;ctx.fillRect(0,0,l.w,l.h);
-    if(progress===1){gameState=titleUI.pending;titleUI.pending=null;titleUI.hover=-1;canvas.style.cursor='default';}
+    if(progress===1){
+      const target=titleUI.pending;titleUI.pending=null;titleUI.hover=-1;titleUI.panelOption=0;canvas.style.cursor='default';
+      if(target==='GUIDED_RUN') startTutorial();else gameState=target;
+    }
   }
   ctx.restore();
+  if(!menuPreview) drawTutorialPrompt();
 }

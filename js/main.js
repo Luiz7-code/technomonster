@@ -25,6 +25,12 @@ setupArcadeAudio();
 
 function drawGameWorld() {
   ctx.save();
+  const cameraY=tutorialCameraOffset();
+  if (cameraY>0) {
+    ctx.fillStyle=interpolateColor('#101b28','#78b9c3',visualClean);
+    ctx.fillRect(0,0,canvas.width,cameraY+1);
+  }
+  ctx.translate(0,cameraY);
 
   // Aplica Screen Shake
   if (typeof screenShake !== 'undefined' && screenShake > 0) {
@@ -58,10 +64,11 @@ function drawCRTOverlay() {
 
 // BARRA DE INTERFACE (HUD) ARCADE ESTILIZADA
 function drawHUD() {
-  paintHUD();
+  if (tutorial.active && canvas.height<500) drawTutorialCompactHUD(); else paintHUD();
 }
 
 function gameLoop() {
+  if (tutorial.active && !['PLAYING','PAUSED','ECOPONTO_PAUSE','TUTORIAL_COMPLETE'].includes(gameState)) tutorial.active = false;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   switch (gameState) {
@@ -78,6 +85,7 @@ function gameLoop() {
       drawGameWorld();
       drawHUD();
       drawCRTOverlay();
+      drawTutorial();
       break;
     case 'PAUSED':
       drawGameWorld();
@@ -93,6 +101,9 @@ function gameLoop() {
       break;
     case 'GAMEOVER':
       drawGameOverScreen();
+      break;
+    case 'TUTORIAL_COMPLETE':
+      drawGameWorld();drawHUD();drawCRTOverlay();drawTutorialComplete();
       break;
   }
 

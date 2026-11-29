@@ -21,6 +21,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (titleKey(e)) return;
+  if (tutorialKey(e)) return;
 
   // 3. SELEÇÃO DE NICKNAME / JOYSTICK FLIPERAMA
   if (gameState === 'NICKNAME') {
@@ -54,7 +55,8 @@ window.addEventListener('keydown', (e) => {
   // 4. TELA INICIAL (START)
   if (gameState === 'START') {
     if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'Enter' || e.code === 'KeyW') {
-      gameState = 'PLAYING';
+      e.preventDefault();
+      beginFirstRun();
     }
     return;
   }
@@ -173,7 +175,7 @@ window.addEventListener('keydown', (e) => {
       if (ecopontoOption === 0) {
         continueFromEcoponto();
       } else {
-        triggerGameOver();
+        finishEcopontoRun();
       }
     }
     return;
@@ -187,7 +189,7 @@ window.addEventListener('keydown', (e) => {
     if (e.code === 'Enter' || e.code === 'Space') {
       if (gameOverOption === 0) {
         resetGame();
-        gameState = 'PLAYING';
+        beginFirstRun();
         if (typeof playBackgroundMusic === 'function') playBackgroundMusic();
       } else {
         gameState = 'MENU';
@@ -198,7 +200,7 @@ window.addEventListener('keydown', (e) => {
   // REINICIAR (RELOAD)
   if (e.code === 'KeyR' && (gameState === 'GAMEOVER' || gameState === 'PLAYING')) {
     resetGame();
-    gameState = 'PLAYING';
+    beginFirstRun();
   }
 });
 
@@ -213,6 +215,7 @@ window.addEventListener('load', () => {
     const rect = gameCanvas.getBoundingClientRect();
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
+    if (tutorialClick(clickX, clickY)) return;
 
     // Rendering and pointer input share the same responsive rectangles.
     if (gameState === 'NICKNAME') {
@@ -223,8 +226,8 @@ window.addEventListener('load', () => {
       const choice=uiActionButtons(gameState).findIndex(b=>clickX>=b.x&&clickX<=b.x+b.w&&clickY>=b.y&&clickY<=b.y+b.h);
       if(choice>=0){
         if(gameState==='PAUSED')gameState=choice===0?'PLAYING':'MENU';
-        else if(gameState==='ECOPONTO_PAUSE'){if(choice===0)continueFromEcoponto();else triggerGameOver();}
-        else if(choice===0){resetGame();gameState='PLAYING';playBackgroundMusic();}else gameState='MENU';
+        else if(gameState==='ECOPONTO_PAUSE'){if(choice===0)continueFromEcoponto();else finishEcopontoRun();}
+        else if(choice===0){resetGame();beginFirstRun();playBackgroundMusic();}else gameState='MENU';
         return;
       }
     }
