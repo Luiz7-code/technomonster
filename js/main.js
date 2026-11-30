@@ -46,7 +46,7 @@ function drawGameWorld() {
   drawItems();
   drawObstacles();
   player.draw();
-  drawParticles();
+  drawParticles(cameraY);
   drawFloatingMessages();
 
   ctx.restore();

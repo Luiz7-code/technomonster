@@ -98,8 +98,8 @@ function updateParticles() {
   particles.length = writeIndex;
 }
 
-function drawParticles() {
-  paintParticles();
+function drawParticles(cameraY = 0) {
+  paintParticles(cameraY);
 }
 
 let kbRow = 0;
@@ -240,8 +240,14 @@ function updateWorld() {
 
   if (screenShake > 0) screenShake--;
   updateParticles();
-  for (const msg of floatingMessages) { msg.y -= 1; msg.alpha -= 0.02; }
-  floatingMessages = floatingMessages.filter(msg => msg.alpha > 0);
+  let messageWriteIndex = 0;
+  for (let i = 0; i < floatingMessages.length; i++) {
+    const msg = floatingMessages[i];
+    msg.y -= 1;
+    msg.alpha -= 0.02;
+    if (msg.alpha > 0) floatingMessages[messageWriteIndex++] = msg;
+  }
+  floatingMessages.length = messageWriteIndex;
 
   if (!tutorial.active) speed = baseSpeed + Math.floor(distance / 400) * 0.4;
 
