@@ -114,7 +114,7 @@ window.addEventListener('keydown', (e) => {
             lives--;
             flashRed = 20;
             if (typeof player !== 'undefined') {
-              player.invulnerableTimer = 35;
+              player.invulnerableTimer = GAME_CONFIG.INVULNERABLE_FRAMES;
             }
             showMessage("Comeu E-Lixo Tóxico! -1 Vida ☣️");
             items.splice(i, 1);

@@ -93,8 +93,8 @@ class Player {
                 if (typeof createParticles === 'function') {
                   createParticles(this.x + this.width / 2, this.y + this.height, '#0284c7', 20, 1.5);
                 }
-                this.velocityY = -13; 
-                this.invulnerableTimer = 40;
+                this.velocityY = GAME_CONFIG.TOXIC_SEA_PUSH_STRENGTH;
+                this.invulnerableTimer = GAME_CONFIG.INVULNERABLE_FRAMES;
                 showMessage("Caiu no Mar Tóxico! -1 Vida ☣️");
                 if (lives <= 0) triggerGameOver();
               }

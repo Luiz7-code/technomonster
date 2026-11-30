@@ -14,6 +14,8 @@ const GAME_CONFIG = {
   ECOPONTO_INTERVAL: 1100,
 
   SEA_BUBBLE_SPEED: 0.025,
+  INVULNERABLE_FRAMES: 50,
+  TOXIC_SEA_PUSH_STRENGTH: -15,
 
   OBSTACLE_DIFFICULTY: {
     LOW: { platformDroneChance: 0.35, seaDroneChance: 0.35, barrelChance: 0.08, minimumGap: 420 },
@@ -407,7 +409,7 @@ function updateWorld() {
       flashRed = 20;
       screenShake = 16;
       createParticles(player.x + player.width / 2, player.y + player.height / 2, '#ef4444', 18, 1.4);
-      player.invulnerableTimer = 35;
+      player.invulnerableTimer = GAME_CONFIG.INVULNERABLE_FRAMES;
       showMessage("Dano! -1 Vida 💔");
       obstacles.splice(i, 1);
       if (lives <= 0) triggerGameOver();
