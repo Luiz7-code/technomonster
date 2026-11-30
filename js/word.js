@@ -67,9 +67,11 @@ let playerName = '';
 
 let particles = [];
 let screenShake = 0;
+const MAX_PARTICLES = 600;
 
 function createParticles(x, y, color, count = 12, speedMult = 1) {
-  for (let i = 0; i < count; i++) {
+  const particleCount = Math.min(count, MAX_PARTICLES - particles.length);
+  for (let i = 0; i < particleCount; i++) {
     particles.push({
       x: x,
       y: y,
@@ -84,14 +86,16 @@ function createParticles(x, y, color, count = 12, speedMult = 1) {
 }
 
 function updateParticles() {
-  for (let i = particles.length - 1; i >= 0; i--) {
-    let p = particles[i];
+  let writeIndex = 0;
+  for (let i = 0; i < particles.length; i++) {
+    const p = particles[i];
     p.x += p.vx;
     p.y += p.vy;
     p.vy += 0.15;
     p.life -= p.decay;
-    if (p.life <= 0) particles.splice(i, 1);
+    if (p.life > 0) particles[writeIndex++] = p;
   }
+  particles.length = writeIndex;
 }
 
 function drawParticles() {
