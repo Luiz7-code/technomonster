@@ -15,6 +15,12 @@ const GAME_CONFIG = {
 
   SEA_BUBBLE_SPEED: 0.025,
 
+  OBSTACLE_DIFFICULTY: {
+    LOW: { platformDroneChance: 0.35, seaDroneChance: 0.35, barrelChance: 0.08, minimumGap: 420 },
+    MEDIUM: { platformDroneChance: 0.55, seaDroneChance: 0.60, barrelChance: 0.15, minimumGap: 320 },
+    HIGH: { platformDroneChance: 0.70, seaDroneChance: 0.75, barrelChance: 0.22, minimumGap: 250 }
+  },
+
   TIERS: [
     0,    // Tier 0: Chão
     85,   // Tier 1: Baixo
@@ -116,7 +122,7 @@ let phase = 1;
 let distance = 0;
 let scoreBase = 0;
 let totalCleanActions = 0;
-let baseSpeed = 5.3;
+let baseSpeed = 5.3 * 0.85;
 let speed = baseSpeed;
 let flashRed = 0;
 let animTime = 0;
@@ -136,6 +142,22 @@ let scoreSaved = false;
 
 let groundSegments = [];
 let nextSeaDistance = 350;
+
+function getObstacleDifficulty() {
+  const score = scoreBase + Math.floor(distance);
+  if (score < 2000) return GAME_CONFIG.OBSTACLE_DIFFICULTY.LOW;
+  if (score <= 5000) return GAME_CONFIG.OBSTACLE_DIFFICULTY.MEDIUM;
+  return GAME_CONFIG.OBSTACLE_DIFFICULTY.HIGH;
+}
+
+function canSpawnObstacleAt(x, width, minimumGap) {
+  for (const obstacle of obstacles) {
+    const separatedBefore = x + width + minimumGap <= obstacle.x;
+    const separatedAfter = obstacle.x + obstacle.width + minimumGap <= x;
+    if (!separatedBefore && !separatedAfter) return false;
+  }
+  return true;
+}
 
 function initGroundSegments() {
   groundSegments = [{ x: 0, width: canvas.width + 800, type: 'ASPHALT' }];
@@ -295,11 +317,15 @@ function updateWorld() {
 
         platforms.push({ x: pX, y: pY, width: pW });
 
-        let hasDrone = (pY <= GROUND_Y - GAME_CONFIG.TIERS[1]) && (Math.random() < 0.60);
+        const difficulty = getObstacleDifficulty();
+        const droneX = pX + pW - 55;
+        let hasDrone = (pY <= GROUND_Y - GAME_CONFIG.TIERS[1]) &&
+          Math.random() < difficulty.seaDroneChance &&
+          canSpawnObstacleAt(droneX, 44, difficulty.minimumGap);
 
         if (hasDrone) {
           obstacles.push({
-            x: pX + pW - 55, 
+            x: droneX,
             y: pY - 65,
             width: 44,
             height: 44,
@@ -427,6 +453,7 @@ function spawnElements() {
   let spawnX = canvas.width + 50;
   if (isPositionInSafeZone(spawnX, 100)) return;
 
+  const difficulty = getObstacleDifficulty();
   let rand = Math.random();
 
   if (rand < 0.45) { // Plataformas
@@ -446,11 +473,14 @@ function spawnElements() {
     platforms.push({ x: spawnX, y: platY, width: platW });
 
     // MAIS DRONES NA CIDADE
-    let hasDrone = (tierIndex >= 1) && (Math.random() < 0.55);
+    const droneX = spawnX + platW - 55;
+    let hasDrone = (tierIndex >= 1) &&
+      Math.random() < difficulty.platformDroneChance &&
+      canSpawnObstacleAt(droneX, 44, difficulty.minimumGap);
 
     if (hasDrone) {
       obstacles.push({
-        x: spawnX + platW - 55, 
+        x: droneX,
         y: platY - 65,
         width: 44,
         height: 44,
@@ -472,7 +502,10 @@ function spawnElements() {
       });
     }
 
-  } else if (rand < 0.85) { // MAIS CANTEIROS E ITENS NO CHÃO
+  } else if (
+    rand < 1 - difficulty.barrelChance ||
+    !canSpawnObstacleAt(spawnX, GAME_CONFIG.OBSTACLE_SIZE, difficulty.minimumGap)
+  ) { // MAIS CANTEIROS E ITENS NO CHÃO
     let types = ['CANTEIRO', 'CANTEIRO', 'CANTEIRO', 'RECICLAVEL', 'ELETRONICO', 'SEMENTE'];
     items.push({ 
       x: spawnX, 
