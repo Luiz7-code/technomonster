@@ -1,114 +1,159 @@
-# Integração arcade — TechnoMonster
+# TechnoMonster — integração Arcade
 
-Desenvolvimento na branch **Arcade**. Funciona offline com scripts locais e abertura direta de `index.html`. Nenhum merge com `main` e nenhuma comunicação com o menu externo.
+## Estado e limites
 
-## Resultados físicos informados pelo responsável
+Branch **Arcade**, repositório ativo `.publish-redesign`. Execução offline por `index.html`, recursos locais e integração independente dos outros jogos. Teclado/mouse continuam funcionando para desenvolvimento, mas as instruções do jogador são sempre de fliperama. F8 abre a manutenção.
 
-A ARC-968 foi testada **pelo responsável, no Windows**, usando o diagnóstico: Generic USB Joystick, Vendor 0079 / Product 0006, 12 botões e 10 eixos, nove entradas respondendo e acionamentos simultâneos funcionando via `file://`. O repouso de A9 é aproximadamente **3,285714**. Esses resultados não comprovam ainda a integração nova nem o funcionamento no Linux Mint.
+O usuário confirmou funcionamento físico das quatro botoeiras no Windows. Relato anterior da ARC-968: Generic USB Joystick, Vendor 0079 / Product 0006, 12 botões, 10 eixos, nove sinais e simultaneidade funcionando por file://. A9 repousa em aproximadamente 3,285714. **O gabinete Linux Mint e o painel completo ainda precisam de validação física.**
 
-| Comando | Posição | Referência Windows | Função |
-|---|---|---|---|
-| K1 | Inferior esquerdo | B0 | Coletar, mesma ação de C |
-| K2 | Superior esquerdo | B1 | Armazenar eletrônico, mesma ação de X |
-| K3 | Inferior central | B2 | Plantar, mesma ação de Y |
-| K4 | Superior direito | B3 | Pulo / pulo duplo / confirmar |
-| L1 (antigo K5) | Último à direita | A calibrar | Start / Pausar / confirmar fora da partida |
-| UP, DOWN, LEFT, RIGHT | Joystick | A calibrar | Navegação das interfaces; não pula durante a partida |
+## Painel oficial
 
-O botão branco **isolado** alimenta eletricamente o fliperama: não existe comando para ele. A cor branca de K2 em um painel de teste não altera essa distinção.
+| Posição | Comando técnico | Cor | Referência Windows | Ação |
+|---|---|---|---|---|
+| Inferior esquerdo | K1 | Preto | B0 | Coletar reciclável |
+| Superior esquerdo | K2 | Verde | B1 | Armazenar eletrônico |
+| Inferior central | K3 | Preto | B2 | Plantar |
+| Superior direito | K4 | Preto | B3 | Pular / confirmar |
+| Último à direita | L1 (antigo K5) | Verde | A calibrar | Iniciar / pausar |
+| À esquerda | Joystick | Verde | A calibrar | Navegar |
 
-## Testar agora com quatro botoeiras
+Botão branco isolado: **alimentação elétrica**, sem função no software. Não presumir índices Windows no Linux.
 
-1. Abra `arcade/calibration.html` no navegador, conecte a controladora, mantenha a janela em foco e acione uma botoeira para o navegador expor o dispositivo.
-2. Selecione o controle. Solte tudo e centralize o joystick, se conectado. Clique em **Registrar repouso** e aguarde a confirmação (meio segundo estável). A ferramenta não consegue adivinhar se um eixo está fisicamente centralizado: essa posição precisa ser fornecida corretamente.
-3. Clique em **Calibrar K1**, aguarde a instrução, pressione somente K1 por cerca de meio segundo e solte. Repita individualmente K2, K3 e K4. L1 e as quatro direções podem ficar como **Não configurado**. A calibração individual não apaga os outros comandos.
-4. Exporte **JSON**. Abra `index.html#arcade-config` ou abra o jogo normalmente e pressione **F8**. Importe esse JSON e clique em **Aplicar no jogo**, depois **Voltar ao jogo**. Solte todas as botoeiras antes de testar. Abrir a manutenção durante a partida a coloca em pausa.
-5. Com apenas as quatro botoeiras, use teclado/mouse para navegar e P para pausar. K4 confirma a opção selecionada, pula a introdução e executa pulo/pulo duplo durante a partida. Teste K1 perto de um reciclável, K2 perto de um eletrônico e K3 com semente perto de um canteiro. Teste K2 + K4 juntos: ambos devem agir imediatamente.
-6. Para manter a configuração ao fechar o navegador ou transferir o jogo, clique em **Exportar arcade-config.js** e substitua **somente** o arquivo `arcade/arcade-config.js` pelo exportado. Não deixe o download apenas com outro nome na pasta Downloads. Recarregue o jogo; mantenha toda a pasta do projeto junta ao transferi-la.
+A representação Canvas (`panel-art.js`) conserva essa posição e essas cores. Símbolos, bordas e marcadores identificam ações sem depender só da cor. Suporta múltiplos destaques, direções e dois acionamentos. Os brilhos de acessibilidade dos objetos permanecem azul/recicláveis, vermelho/perigo, laranja/eletrônicos e verde/sementes/canteiros.
 
-A importação no jogo vale nesta sessão. Não depende de `localStorage`, de compartilhamento de origem entre arquivos nem de rede. O arquivo JS exportado é a opção portátil permanente; é carregado por uma tag de script local. JSON importado passa por validação e não é executado como código. Importe JSON apenas pelo seletor próprio; não cole JSON dentro de um script manualmente.
+## Calibrar e salvar permanentemente — caminho principal
 
-Sem perfil instalado, existe uma referência parcial K1=B0, K2=B1, K3=B2, K4=B3 **somente para um único controle com nome Generic USB Joystick ou ID contendo 0079 e 0006**. L1 e joystick nunca são presumidos. No Linux, refaça a calibração antes de usar o gabinete. Um perfil calibrado exige nome USB e quantidades de botões/eixos compatíveis; o índice de conexão pode mudar. Dois dispositivos que correspondam ao mesmo perfil suspendem a entrada até restar um, em vez de escolher arbitrariamente.
+1. Abra o `index.html` do jogo, conecte a controladora e pressione uma botoeira para o navegador expor o dispositivo. Pressione **F8**.
+2. Selecione o controle USB. Solte todas as botoeiras e centralize o joystick. Clique em **Registrar repouso**; aguarde meio segundo estável.
+3. Use **Calibrar os nove comandos** ou calibre cada linha individualmente. Aguarde a instrução, acione somente o comando pedido por cerca de meio segundo, solte e aguarde a confirmação. Pode pular comandos ausentes; calibração parcial é válida.
+4. Para testar sem salvar, use **Aplicar no jogo**. Essa opção continua temporária.
+5. Para manter o perfil, clique em **Autorizar pasta e salvar permanentemente**. Selecione a pasta **deste TechnoMonster**, que contém `index.html` e `arcade/`, e autorize a escrita quando o navegador solicitar. Não selecione apenas a pasta `arcade` nem uma cópia antiga do projeto.
+6. Aguarde **GRAVAÇÃO PERMANENTE CONCLUÍDA** com o destino. O sistema valida, grava `arcade/arcade-config.js.bak` com o conteúdo anterior, grava o novo `arcade/arcade-config.js` e verifica a leitura. Nenhum arquivo precisa ser movido manualmente.
+7. Volte ao jogo. Solte as botoeiras antes de usar. Feche e abra novamente o `index.html` **da pasta escolhida**, sem importar JSON: o perfil será carregado pelo script local. F8 informa a origem do perfil.
 
-## Calibração completa, eixos e POV
+Para atualizar um comando, abra F8, calibre sua linha e salve novamente. Os outros vínculos são preservados. Registrar repouso novamente no mesmo dispositivo atualiza os centros sem apagar vínculos individuais; selecionar outro dispositivo ao registrar repouso limpa o mapa incompatível. O perfil só é gravado após validação.
 
-- **Calibrar os nove comandos** orienta K1, K2, K3, K4, L1, UP, DOWN, LEFT e RIGHT. **Pular etapa** deixa aquele comando sem vínculo. **Cancelar** preserva os vínculos já concluídos. Cada linha oferece recalibração individual e remoção.
-- Cada captura exige repouso, um sinal estável por 180 ms e retorno ao repouso por 200 ms. Pressionar vários controles não atribui arbitrariamente o primeiro sinal.
-- Se a controladora emitir representações redundantes (por exemplo botão e eixo para a mesma direção), selecione explicitamente um **Sinal a capturar**, identificado no diagnóstico. Use essa seleção para calibração individual. O modo automático exige um único sinal candidato.
-- Eixos analógicos usam o centro registrado, ativação a 0,40 e liberação a 0,18 de distância na direção calibrada, evitando oscilações. Valores nunca são truncados para [-1,1].
-- **POV / Hat** usa comparação com valores discretos, não com o sinal do eixo. Em Automático, repousos fora da faixa normal, como A9=3,285714, selecionam essa interpretação. Se o hat tiver outro neutro, escolha POV explicitamente.
-- Para hats normalizados de oito posições (-1 até 1 em passos de 2/7), a direção calibrada também aceita as duas diagonais adjacentes. Outros formatos preservam o valor exato observado; diagonais não padronizadas precisam ser validadas na bancada. Calibre as quatro direções cardinais, não as diagonais.
-- Vínculos idênticos são recusados. Trocar de dispositivo ao registrar repouso limpa o mapa anterior. Registrar novamente o repouso invalida vínculos de eixos, que precisam ser recalibrados; mantém botoeiras do mesmo dispositivo.
-- Perder foco, desconectar ou interromper a amostragem cancela a captura. Reinicie a etapa; uma leitura interrompida não conta como acionamento contínuo.
+O navegador não permite comparar de forma confiável o caminho absoluto do diretório autorizado com o da página. A interface verifica a estrutura do projeto, mas o responsável deve selecionar a cópia correta. Não há garantia de restauração após falha física do disco; a cópia `.bak` preserva o arquivo anterior para recuperação. Em erros de permissão/escrita/fechamento, a operação não informa sucesso.
 
-## Funcionamento dentro do jogo
+A página independente `arcade/calibration.html` também calibra e grava em pasta, mas o armazenamento de navegador deve ser feito **dentro do jogo**.
 
-`game-input.js` lê a Gamepad API por frame e chama a mesma função `handleGameKey` usada pelo teclado. Não duplica coleta, pontuação, plantio ou física. K4 confirma nos menus e pula durante a partida; L1 pausa/retoma na partida e confirma nas outras interfaces. O joystick opera convite inicial, menu, teclado de nickname, painéis, pausa, ecoponto, Game Over e conclusão do tutorial.
+## Três níveis diferentes de persistência
 
-Cada comando age na transição solto → pressionado. Manter uma botoeira não gera pulos nem confirmações repetidas, como o teclado original, que ignora repetição. Direções opostas simultâneas se neutralizam. Pressionamentos de ações diferentes podem acontecer no mesmo frame.
+| Opção | Onde salva | Reabertura |
+|---|---|---|
+| Aplicar no jogo | Memória da sessão | Perdido ao recarregar |
+| Salvar neste navegador | localStorage da própria página do jogo | Carrega no mesmo navegador/página enquanto os dados existirem; não transfere com a pasta |
+| Autorizar pasta / auxiliar local | `arcade/arcade-config.js` | Carrega da pasta, offline, inclusive em outro navegador |
 
-Conexão, reconexão, troca de tela/etapa, abertura da calibração, foco, visibilidade e intervalos de amostragem maiores que 250 ms reiniciam a entrada. É necessário soltar os comandos configurados por 150 ms antes de rearmar. Se uma ação muda o contexto, outros comandos do mesmo frame não atravessam para a tela seguinte. Nenhum evento de teclado artificial é disparado no DOM: teclado e mouse originais permanecem independentes.
+Armazenamento do navegador pode ser bloqueado, apagado ou variar entre URLs file://; não equivale a arquivo permanente. Seu perfil prevalece apenas enquanto o arquivo de base não mudar. Uma gravação permanente limpa o override local da página que salvou. Se o arquivo mudar em outra página, overrides baseados no arquivo antigo são ignorados.
 
-A música continua no sistema existente. A chamada de reprodução pode ser recusada pela política de autoplay do navegador; a integração não desativa essas políticas. Verifique o áudio no navegador e launcher finais. O polling não garante a captura de pulsos inteiramente entre dois frames, e o jogo exige janela visível e com foco.
+JSON continua disponível para importação/exportação manual, mas não é necessário para salvar em pasta. O relatório de diagnóstico não é um perfil. Importações inválidas mantêm a configuração anterior. O feedback fica junto ao seletor e funciona mesmo sem foco.
 
-## Combinação de retorno
+## Quando o navegador não permite gravar a pasta
 
-K2 + K4 tem detector de retenção com tempo configurável e disparo único até liberar/rearmar. A duração padrão continua **indefinida** (`null`). O campo de manutenção permite testar entre 0,1 e 60 segundos.
+A [File System Access API](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access) exige ação do usuário, contexto permitido e autorização. A disponibilidade e a permissão em file:// dependem do navegador. Não são contornadas as proteções do navegador. Se a seleção for cancelada ou recusada, nada é anunciado como salvo.
 
-**Retorno externo DESATIVADO em todos os casos.** O estado `ArcadeGame.lastState.combo` informa a detecção com `externalReturnEnabled: false`. Nenhuma navegação, callback de saída, fechamento de janela ou comando de launcher foi instalado. As ações de armazenar e pular continuam imediatas, inclusive na combinação breve. Falta definir a duração definitiva e o mecanismo externo.
+Alternativa offline incluída, sem pacotes externos: `arcade/local-save.py`, que usa somente a biblioteca padrão do **Python 3.9 ou superior**. Python precisa estar disponível no computador; essa é uma preparação inicial adicional se a API de pasta não funcionar.
 
-## Diagnóstico preservado
+No Linux Mint, abra um terminal na raiz deste TechnoMonster:
 
-Abra `arcade/gamepad-diagnostic.html`. A leitura real e o laboratório simulado continuam separados, com estados brutos, identificação, botões/eixos, simultaneidade, eventos, cópia e exportação JSON. O simulador não sobrescreve a API real. Não aciona o jogo.
+```sh
+python3 arcade/local-save.py
+```
 
-Valores de eixo fora da faixa normal são tratados como sentinelas de repouso POV, incluindo A9=3,285714. **Registrar repouso dos eixos** permite fornecer outros centros; solte tudo e centralize antes de usar. Os valores brutos e os neutros observados continuam no relatório. O destaque usa distância ao repouso (ativação 0,20, retorno 0,15). Um hat pode aparecer com sinal negativo para várias posições no diagnóstico bruto: a calibração funcional distingue seus valores exatos.
+No Windows com Python instalado:
 
-O relatório bruto não é um perfil de jogo: para gerar o perfil, use **Calibração guiada para o jogo**. O formulário antigo de índices no diagnóstico é apenas um teste simples por botoeiras; o novo calibrador suporta também eixos/POV.
+```powershell
+python arcade/local-save.py
+```
 
-O log retém 1.000 eventos por origem, mostra 120 e registra descarte. Combinações são limitadas a 100 por dispositivo. Exportação por Blob, cópia pela Clipboard API e seleção manual caso a cópia seja bloqueada. Não há envio de dados nem persistência automática.
+Mantenha o processo aberto e abra:
 
-## Arquivos
+```text
+http://127.0.0.1:8765/index.html#arcade-config
+```
 
-| Arquivo | Responsabilidade |
-|---|---|
-| `input-core.js` | Perfis, validação, leitura lógica, captura guiada e proteção de estados |
-| `game-input.js` | Adaptador do painel para as ações existentes do jogo |
-| `arcade-config.js` | Perfil portátil opcional carregado localmente |
-| `calibration.html`, `calibration-ui.js`, `calibration.css` | Manutenção offline independente e diálogo F8 no jogo |
-| `gamepad-diagnostic*` | Diagnóstico bruto, agora com tratamento de repouso |
-| `panel-input.js` | Detector simples anterior, preservado para o diagnóstico |
-| `tests/` | Testes automatizados sem equipamento físico |
+Calibre nessa página e clique em **Salvar pelo auxiliar local**. Aguarde a confirmação. O auxiliar grava o mesmo `arcade-config.js`, com backup e substituição atômica. Depois, encerre-o com Ctrl+C. O jogo pode voltar a ser aberto normalmente por **file://**, já com a configuração salva. Não é necessário usar o servidor para jogar depois.
 
-Fora de `arcade/`, somente `index.html` (carregamento local) e `js/controls.js` (handler compartilhado e bloqueio durante manutenção) são alterados. Arte, textos/ilustrações do tutorial, regras, física, dificuldade e pontuação não foram reformulados.
+O servidor atende somente 127.0.0.1, valida Host, origem de navegação e token de sessão para gravação, limita tamanho, valida o perfil e só grava o destino fixo deste jogo. Não habilita CORS, não permite caminhos de destino enviados pelo navegador e não altera outros jogos. Porta 8765 ocupada: encerre a outra instância antes de iniciar.
 
-## Validação — 01/12/2026
+**Nenhuma alteração no launcher foi feita.** A alternativa exige abrir o auxiliar e a URL local para manutenção. Caso o gabinete precise abrir essa manutenção por um atalho, esse atalho pode executar o comando acima; isso deve ser configurado especificamente para TechnoMonster no SENAI. Não há instalação de serviço nem mudança automática no menu do Gomes.
 
-**Automatizada, com entradas simuladas:**
+## Operação do jogo
 
-- Lógica: calibração completa/parcial, round-trip JSON, validação, botões, eixos, hats/diagonais, neutro A9, histerese, sinais simultâneos, duração/disparo único, foco, desconexão e transições.
-- Navegador: Microsoft Edge 158.0.4370.45, Windows, headless, rede bloqueada, abertura `file://`. Calibração parcial pelo formulário, exportação/importação dentro do jogo, introdução/convite sem comando residual, navegação/nickname/start, pulo duplo, coleta/armazenamento/plantio, pausa/retomada, reconexão/foco, teclado/mouse, Game Over/ecoponto/conclusão do tutorial, créditos e manutenção em 390×844.
-- Diagnóstico: simulação, API ausente/bloqueada, hotplug injetado, múltiplos dispositivos, JSON, cópia e fallback, layout e separação de origem. Nenhum erro JavaScript nem solicitação HTTP/HTTPS nos testes de navegador.
-- Regressão do tutorial existente: rota completa em 1280×720, 390×844, 844×390 e 1920×1080; convite, pausa, repetição, mar tóxico e circuito.
+- Joystick escolhe; superior direito confirma. No nickname, selecione letras, apagar e OK.
+- Superior direito pula; solte e pressione de novo para pulo duplo.
+- Inferior esquerdo coleta, superior esquerdo armazena, inferior central planta.
+- Último à direita inicia, pausa e retoma. Pausa oferece Continuar, Sair para o menu e Reiniciar corrida; durante tutorial, a terceira opção é Repetir etapa.
+- Na introdução, superior direito pula e superior esquerdo alterna o som. O navegador ainda pode bloquear áudio por sua política de autoplay; validar no gabinete.
+- Saída do treino ocorre pelas opções de pausa. O tutorial mantém suas dez etapas, objetos, checkpoints, física e conclusão originais.
+- Teclas originais e mouse continuam ativos internamente. F8 é exclusivo de manutenção; não é apresentado como instrução ao jogador.
 
-**Ainda físico:** testar esta implementação com as quatro botoeiras; calibrar L1 e joystick no gabinete; verificar diagonais e sinais redundantes, latência, pulsos curtos, áudio, foco, desconexão/reconexão e abertura pelo launcher no Linux Mint. Os nove sinais relatados anteriormente como funcionais no Windows não substituem esses testes de integração.
+As instruções foram auditadas em introdução, menus, guia, controles, nickname, início, HUD, itens, tutorial, pausa, ecoponto, Game Over e conclusão. Não alternam para teclado conforme a última entrada. O painel usa posição/símbolo, não expõe K1–K4 ao jogador como se fossem legendas físicas.
 
-### Reexecutar
+## Leitura e calibração
 
-Na raiz do repositório:
+`input-core.js` trata perfis, captura e estados. `game-input.js` usa o mesmo handler das ações de teclado, sem duplicar regras de coleta/plantio/pontuação. Direções físicas não pulam durante a partida.
+
+Cada comando age na transição solto → pressionado. Troca de contexto, foco, visibilidade, conexão e gaps acima de 250 ms reiniciam a entrada. Exige 150 ms com comandos liberados para rearmar. Mantidos não confirmam telas sucessivas. Acionamentos diferentes continuam simultâneos. Direções opostas se neutralizam.
+
+A captura exige repouso, acionamento estável por 180 ms e liberação por 200 ms. Eixos analógicos usam centro registrado e histerese (ativação 0,40, liberação 0,18). POV usa valores discretos e aceita neutro fora da faixa; A9=3,285714 não é uma direção. Hats normalizados de oito posições incluem diagonais adjacentes; outras codificações precisam ser verificadas fisicamente.
+
+Representações redundantes podem ser escolhidas em **Sinal a capturar** (botão ou eixo específico). No modo automático, vários candidatos não são atribuídos arbitrariamente. Perda de foco/desconexão cancela captura.
+
+Perfis calibrados exigem identificação e quantidades de botões/eixos correspondentes, mas não fixam o índice da conexão USB. Dois controles indistinguíveis suspendem a leitura para evitar escolha arbitrária. Sem arquivo, há referência parcial Windows somente para Generic USB Joystick / 0079:0006; L1 e direções não são presumidos. Perfil inválido bloqueia o mapa em vez de executar comandos errados. API ausente, dispositivo incompatível ou sem foco não geram entradas.
+
+## Retorno externo — ainda desativado
+
+Combinação K2 + K4 (os dois superiores), duração `holdMs` configurável; padrão `null`. Liberação de qualquer um, foco, desconexão e interrupções reiniciam a contagem; um disparo por retenção. Pressões breves continuam pulando e armazenando imediatamente.
+
+A futura ativação está centralizada em `ArcadeGame.externalReturn` (`enabled:false`, `handler:null`). A duração é parte do perfil. Não existe mecanismo de saída instalado. **Manter desativado até Gomes definir tempo e contrato do launcher.** Não presumir caminho, fechar janela ou atribuir função ao botão branco.
+
+## Diagnóstico independente
+
+`gamepad-diagnostic.html` preserva estados brutos, metadados, eventos, simultaneidade, laboratório separado e relatórios. Seu formulário antigo de índices é apenas um teste de botoeiras; o calibrador novo suporta eixos e POV. Valores fora da faixa são tratados como sentinelas de repouso, com registro manual de outros centros. Relatório mantém valores brutos e centros. Limites: 1.000 eventos por origem, 120 exibidos, 100 combinações por dispositivo. Pulsos entre frames não podem ser garantidos.
+
+## Arquivos principais
+
+- `input-core.js`, `game-input.js`: entrada e integração.
+- `profile-storage.js`, `arcade-config.js`, `local-save.py`: persistência.
+- `calibration.html`, `calibration-ui.js`, `calibration.css`: manutenção.
+- `panel-art.js`: desenho compartilhado do painel e opções adicionais de pausa.
+- `gamepad-diagnostic*`, `panel-input.js`: diagnóstico preservado.
+- `tests/`: testes simulados; Python/Playwright são ferramentas de desenvolvimento ou manutenção opcional, nunca dependências do jogo por file://.
+
+## Validação remota desta rodada
+
+Testes de lógica: calibração completa/parcial, sinais redundantes, POV/diagonais, A9, histerese, simultaneidade, detector, foco/desconexão/contexto; persistência validada, backups, atualizações, permissão recusada, falha em escrita/fechamento, armazenamento bloqueado e precedência arquivo/navegador.
+
+Auxiliar Python: gravação real em diretório temporário, backup, payload inválido e falha de disco simulada preservando arquivo anterior.
+
+Edge 158.0.4370.45 / Windows / headless / offline: fluxo de jogo, calibração parcial, importação, pulo duplo, coleta/armazenamento/plantio, pausa, menus, nickname, Game Over/ecoponto/conclusão, teclado/mouse, foco/hotplug, armazenamento e reabertura. Seleção/gravação de pasta com APIs simuladas para conceder/recusar/indisponibilidade; carregamento de um arquivo JS salvo real em nova página file://. As permissões nativas do usuário **não** foram automatizadas nem constituem teste físico de gravação no gabinete.
+
+Auditoria de textos renderizados e capturas em 1280×720, 390×844 e 844×390. Regressão do tutorial completo em 1280×720, 390×844, 844×390 e 1920×1080. Diagnóstico offline e fallback de cópia preservados. Nenhuma requisição à internet nos testes.
+
+Comandos na raiz do projeto:
 
 ```sh
 node arcade/tests/input-core.test.cjs
+node arcade/tests/storage.test.cjs
+python3 arcade/tests/local-save.test.py
 node arcade/tests/panel-input.test.cjs
 node arcade/tests/gamepad-diagnostic.test.cjs
 node scripts/test-tutorial.cjs
 node arcade/tests/game-input.browser.cjs
+node arcade/tests/final-arcade.browser.cjs
 node arcade/tests/gamepad-diagnostic.browser.cjs
 ```
 
-Os dois últimos exigem Playwright e um navegador já instalados **na máquina de desenvolvimento**, não no fliperama. `PLAYWRIGHT_MODULE` pode indicar o pacote local e `TEST_BROWSER_CHANNEL` pode selecionar `msedge`. O aplicativo não possui dependências externas de execução.
+Testes de navegador exigem Playwright/navegador já instalados na máquina de desenvolvimento. `PLAYWRIGHT_MODULE` e `TEST_BROWSER_CHANNEL` podem apontar para a instalação existente. `ARCADE_SCREENSHOTS` define pasta opcional para capturas da auditoria final.
 
-## Limitações de file://
+## Pendências reais no SENAI
 
-A [Gamepad API](https://www.w3.org/TR/gamepad/) exige contexto seguro e pode ocultar dispositivos até uma interação física. O [W3C](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy) trata `file` como potencialmente confiável, mas admite políticas mais restritivas. O diagnóstico informa disponibilidade, foco, visibilidade e erros. Os testes em Edge/Windows e o relato físico confirmam esse ambiente, não todos os navegadores Linux.
+1. Calibrar o painel completo no Linux, incluindo L1 e joystick; verificar diagonais e neutros.
+2. Autorizar a pasta e conferir a gravação nativa; se indisponível, preparar Python e usar o auxiliar uma vez para manutenção.
+3. Fechar/reabrir a cópia correta do jogo, verificar perfil e testar cada ação, simultaneidade, áudio, foco, latência, desconexão e abertura pelo launcher.
+4. Avaliar ergonomia/legibilidade no monitor e painel montados.
+5. Definir com Gomes a duração e o mecanismo de retorno externo; somente então ativá-lo.
 
-Se o navegador final bloquear a API, será necessário ajustar o ambiente de execução; a configuração importada não contorna bloqueios do navegador. Um servidor em localhost é uma alternativa de diagnóstico sem internet, mas não é requisito nem foi acrescentado ao launcher.
+Não houve merge com main nem alteração do launcher. O relato de funcionamento de quatro botoeiras no Windows é físico; as verificações desta rodada são remotas/simuladas e não substituem a validação Linux.

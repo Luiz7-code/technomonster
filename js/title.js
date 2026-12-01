@@ -183,13 +183,12 @@ function titlePanel(l) {
   typeText(name,x+45,top+53,{role:'section',size:gameState==='TUTORIAL'?24:30,color:'#e9e6ca',maxWidth:w-65,minSize:20});
   let y=top+102;
   if(gameState==='TUTORIAL') {
-    const steps=[['01 / ATRAVESSE','A corrida é automática. Use o pulo duplo para alcançar plataformas e evitar drones, barris e o mar tóxico.'],['02 / RECUPERE','Azul: coma recicláveis com C. Laranja: guarde eletrônicos com X. Vermelho: perigo. Comer eletrônicos tira uma vida.'],['03 / CULTIVE','Verde: sementes e canteiros. Sementes são coletadas por proximidade; use Y perto de um canteiro para plantar.'],['04 / TRANSFORME','No ecoponto, cada eletrônico rende 2 sementes e 30 pontos. Continue para a próxima fase e veja a cidade se recuperar.']];
+    const steps=[['01 / ATRAVESSE','A corrida é automática. Use o pulo duplo para alcançar plataformas e evitar drones, barris e o mar tóxico.'],['02 / RECUPERE','Azul: botão inferior esquerdo coleta recicláveis. Laranja: superior esquerdo armazena eletrônicos. Vermelho: perigo.'],['03 / CULTIVE','Verde: sementes e canteiros. Pegue sementes por proximidade; use o botão inferior central junto ao canteiro.'],['04 / TRANSFORME','No ecoponto, cada eletrônico rende 2 sementes e 30 pontos. Continue para a próxima fase e veja a cidade se recuperar.']];
     for(const [heading,body] of steps) {typeText(heading,x+28,y,{role:'label',size:15,color:'#a8df9b'});y=titleWrap(body,x+28,y+25,w-56,18,'#d7ddce',25)+18;}
   } else if(gameState==='CONTROLS') {
-    for(const [key,action] of [['↑ / W / ESPAÇO','Pular · pressione duas vezes para pulo duplo'],['C','Comer reciclável · eletrônico causa dano'],['X','Guardar lixo eletrônico'],['Y','Plantar uma semente no canteiro'],['P / ESC','Pausar ou continuar'],['R','Reiniciar a corrida'],['SETAS / ENTER','Navegar e confirmar nos menus']]) {
-      typeText(key,x+28,y,{role:'label',size:15,color:'#a8df9b'});
-      y=l.portrait?titleWrap(action,x+28,y+24,w-56,18)+16:titleWrap(action,x+212,y,w-240,18)+18;
-    }
+    const rows=[['K4','Superior direito · pular / confirmar'],['K1','Inferior esquerdo · coletar recicláveis'],['K2','Superior esquerdo · armazenar eletrônico'],['K3','Inferior central · plantar sementes'],['L1','Último à direita · iniciar / pausar'],['NAV','Joystick · escolher opções']];
+    rows.forEach(([key,action],i)=>{arcadeHint(x+24,y+i*66,w-48,[key],action,54,key==='K4');});
+    typeText('Pulo duplo: solte e aperte de novo. Reinicie nas opções de pausa.',x+24,y+414,{size:14,maxWidth:w-48});
   } else if(gameState==='RECORDS') {
     y=typeParagraph('AS MELHORES CORRIDAS DESTE NAVEGADOR',x+28,y,w-56,{role:'label',size:14,color:'#a8df9b'})+24;
     let scores=[];try{scores=getScores();if(!Array.isArray(scores))scores=[];}catch{}
@@ -223,7 +222,7 @@ function drawTitleScreen(menuPreview=false) {
   if(gameState==='MENU'||menuPreview) {
     titleLogo(l);
     titleButtons(l,true).forEach((b,i)=>{titleUI.focus[i]+=((menuOption===i?1:0)-titleUI.focus[i])*(1-Math.exp(-dt/90));titleButton(b,TITLE_OPTIONS[i][0],menuOption===i,titleUI.focus[i],i);});
-    typeText('↑ ↓  ESCOLHER   ENTER  CONFIRMAR',l.portrait?42:92,l.h-55,{role:'label',size:14,color:'#c5d5c8',maxWidth:l.portrait?l.w-84:420});
+    arcadeHint(l.portrait?42:92,l.h-104,l.portrait?l.w-84:420,['NAV','K4'],'Escolha com o joystick. Confirme no superior direito.',60);
     typeText('PROJETO SENAI / TECHNOMONSTER',l.portrait?42:92,l.h-30,{role:'small',size:13,color:'#a8bdb4',maxWidth:l.portrait?l.w-84:420});
   } else titlePanel(l);
   if(titleUI.pending!==null) {

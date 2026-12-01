@@ -12,6 +12,7 @@
   function renderBindings(){
     for(const k of A.commands)$('arcade-binding-'+k).textContent=describe(profile.bindings[k]);
     $('arcade-duration').value=profile.holdMs===null?'':profile.holdMs/1000;
+    if($('arcade-save-status'))$('arcade-save-status').textContent='Perfil em edição. Aplique para testar ou salve para manter nas próximas execuções.';
   }
   function begin(command) {
     const pad=selectedPad();
@@ -35,6 +36,11 @@
       <label>Tempo de teste K2 + K4 (segundos; vazio = indefinido) <input id="arcade-duration" type="number" min="0.1" max="60" step="0.1"></label><small>Retorno externo DESATIVADO. Esta duração só habilita o detector; não executa saída.</small>
       <label>Importar configuração JSON <input id="arcade-import" type="file" accept=".json,application/json"></label>
       <output id="arcade-import-status" role="status" aria-live="polite">Selecione o JSON exportado pela calibração.</output>
+      <h3>Salvar a calibração</h3><p>Arquivo permanente: autorize a pasta que contém o index.html deste TechnoMonster. A gravação mantém uma cópia .bak anterior.</p>
+      <button id="arcade-save-file">Autorizar pasta e salvar permanentemente</button><button id="arcade-save-local">Salvar pelo auxiliar local</button>
+      ${dialog?'<button id="arcade-save-browser">Salvar neste navegador</button>':''}
+      <output id="arcade-save-status" role="status" aria-live="polite">Configuração temporária; nenhuma gravação realizada nesta tela.</output>
+      <small>Salvar neste navegador não grava a pasta e pode ser perdido ao limpar dados. Se a autorização de pasta não existir, use o auxiliar offline descrito em arcade/README.md.</small>
       <button id="arcade-json">Exportar JSON</button><button id="arcade-js">Exportar arcade-config.js</button>
       ${dialog?'<button id="arcade-apply">Aplicar no jogo</button><button id="arcade-close">Voltar ao jogo</button>':'<p>Para instalar de forma portátil e offline, substitua o arquivo <code>arcade/arcade-config.js</code> pelo exportado. Para testar sem substituir arquivos, importe o JSON no jogo (F8).</p>'}`;
     for(const k of A.commands){
@@ -68,6 +74,30 @@
       }catch(error){importStatus('Importação recusada: '+error.message+' A configuração anterior foi mantida.');}
       finally{if(dialog)$('arcade-apply').disabled=false;}
     };
+    const currentProfile=()=>A.validate({...profile,holdMs:$('arcade-duration').value===''?null:Number($('arcade-duration').value)*1000});
+    const saveStatus=text=>$('arcade-save-status').textContent=text;
+    let saving=false;
+    async function permanent(local){
+      if(saving)return;
+      saving=true;$('arcade-save-file').disabled=$('arcade-save-local').disabled=true;
+      try{
+        const next=currentProfile();let destination;
+        if(local)destination=await ArcadeStorage.saveLocal(next);
+        else {
+          if(!window.showDirectoryPicker)throw Error('Este navegador não permite selecionar pasta. Use o auxiliar local ou salve neste navegador.');
+          const directory=await window.showDirectoryPicker({id:'technomonster',mode:'readwrite'});
+          saveStatus('Gravando e verificando…');destination=await ArcadeStorage.saveDirectory(directory,next);
+        }
+        profile=next;window.TECHNOMONSTER_ARCADE_CONFIG=A.clone(next);
+        try{localStorage.removeItem(ArcadeStorage.key);}catch{}
+        if(window.ArcadeGame){ArcadeGame.configure(next);ArcadeGame.profileSource='Arquivo permanente';}
+        saveStatus('GRAVAÇÃO PERMANENTE CONCLUÍDA: '+destination+'. O jogo dessa pasta carregará o perfil ao reabrir.');
+      }catch(error){saveStatus('Gravação NÃO confirmada: '+error.message+' O perfil em uso não foi substituído por esta operação.');}
+      finally{saving=false;$('arcade-save-file').disabled=$('arcade-save-local').disabled=false;}
+    }
+    $('arcade-save-file').onclick=()=>permanent(false);
+    $('arcade-save-local').onclick=()=>permanent(true);
+    if(dialog)$('arcade-save-browser').onclick=()=>{try{const next=currentProfile();ArcadeStorage.saveBrowser(next,window.TECHNOMONSTER_ARCADE_CONFIG,localStorage);ArcadeGame.configure(next);ArcadeGame.profileSource='Armazenamento deste navegador';saveStatus('SALVO NESTE NAVEGADOR para esta página do jogo. Não gravado na pasta; limpar os dados pode apagar o perfil.');}catch(error){saveStatus('Não foi possível salvar neste navegador: '+error.message);}};
     if(dialog){
       $('arcade-apply').onclick=()=>{try{const next=A.validate({...profile,holdMs:$('arcade-duration').value===''?null:Number($('arcade-duration').value)*1000});window.ArcadeGame.configure(next);profile=next;importStatus('Configuração aplicada no jogo nesta sessão. Clique em Voltar ao jogo. Exporte arcade-config.js para manter nos próximos acessos.');}catch(e){setNotice(e.message);}};
       $('arcade-close').onclick=close;host.addEventListener('cancel',e=>{e.preventDefault();close();});
@@ -96,8 +126,8 @@
         else if(now-neutralJob.since>=500){
           if(!A.matches(pad,profile)||!profile.device)profile.bindings=A.emptyBindings();
           profile.device={id:pad.id,buttons:pad.buttons.length,axes:pad.axes.length};profile.neutral=Array.from(pad.axes);
-          // A new neutral invalidates axis bindings, but keeps verified button bindings.
-          for(const k of A.commands)if(profile.bindings[k]?.type!=='button')profile.bindings[k]=null;
+          // Preserve individually calibrated commands; refresh their recorded centers.
+          for(const k of A.commands){const b=profile.bindings[k];if(b&&b.type!=='button')b.neutral=profile.neutral[b.index];}
           neutralJob=null;renderBindings();setNotice('Repouso registrado. Calibre individualmente ou inicie a sequência.');
         }
       }
@@ -114,7 +144,7 @@
   }
   function open(){
     if(!host){const dialog=document.createElement('dialog');document.body.append(dialog);build(dialog,true);}
-    profile=A.clone(window.ArcadeGame?.profile||A.referenceProfile());renderBindings();cancel();$('arcade-import').value='';$('arcade-import-status').textContent='Selecione o JSON exportado pela calibração.';window.ArcadeGame?.pauseForSetup();isOpen=true;host.showModal();setNotice('Importe um JSON ou calibre o painel. Solte os botões antes de voltar ao jogo.');
+    profile=A.clone(window.ArcadeGame?.profile||A.referenceProfile());renderBindings();cancel();$('arcade-save-status').textContent='Perfil em uso: '+(window.ArcadeGame?.profileSource||'temporário');$('arcade-import').value='';$('arcade-import-status').textContent='Selecione o JSON exportado pela calibração.';window.ArcadeGame?.pauseForSetup();isOpen=true;host.showModal();setNotice('Importe um JSON ou calibre o painel. Solte os botões antes de voltar ao jogo.');
   }
   function close(){cancel();isOpen=false;host.close();window.ArcadeGame?.suspend();}
   window.ArcadeSetup={open,get isOpen(){return isOpen;}};

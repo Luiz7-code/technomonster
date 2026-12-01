@@ -68,16 +68,16 @@ function drawTutorialPrompt() {
   ctx.restore();
 }
 const TUTORIAL_STEPS = [
-  {title:'Pule o obstáculo',copy:'A corrida é automática. ESPAÇO / ↑ / W para pular.',color:'#ef4444'},
+  {title:'Pule o obstáculo',copy:'A corrida é automática. Use o botão superior direito para pular.',color:'#ef4444'},
   {title:'Alcance a plataforma',copy:'Pule. Perto do alto, aperte de novo para o pulo duplo.',color:'#e5c590'},
-  {title:'Coma os recicláveis',copy:'Azul é reciclável. Chegue perto e aperte C para comer.',color:'#38bdf8'},
-  {title:'Guarde os eletrônicos',copy:'Laranja vai na mochila: aperte X. Comer com C causa dano!',color:'#f97316'},
+  {title:'Coma os recicláveis',copy:'Azul é reciclável. Chegue perto e use o botão inferior esquerdo.',color:'#38bdf8'},
+  {title:'Guarde os eletrônicos',copy:'Laranja vai na mochila: botão superior esquerdo. Comer eletrônico causa dano!',color:'#f97316'},
   {title:'Desvie dos drones',copy:'Drone vermelho causa dano! Use o pulo duplo para passar por cima.',color:'#ef4444'},
   {title:'Encontre uma semente',copy:'Verde é vida. A semente é coletada ao passar perto.',color:'#22c55e'},
-  {title:'Plante uma nova árvore',copy:'Perto do canteiro verde, aperte Y para usar sua semente.',color:'#22c55e'},
+  {title:'Plante uma nova árvore',copy:'Perto do canteiro verde, use o botão inferior central para plantar.',color:'#22c55e'},
   {title:'Atravesse o mar tóxico',copy:'A água causa dano! Pule pelas plataformas em alturas diferentes.',color:'#ef4444'},
   {title:'Entregue no ecoponto',copy:'Entrega automática: cada eletrônico rende 2 sementes e 30 pontos.',color:'#e5c590'},
-  {title:'Complete o circuito',copy:'Suba, coma o reciclável (C), pegue a semente e desvie do drone.',color:'#e5c590'}
+  {title:'Complete o circuito',copy:'Suba, colete o reciclável, pegue a semente e desvie do drone.',color:'#e5c590'}
 ];
 // A fixed, learnable route using the normal sea's spacing and existing tiers.
 const TUTORIAL_SEA_TIERS = [1,2,3,2,1,2,1];
@@ -292,7 +292,7 @@ function tutorialPanelY() {
   return tutorial.step===7 && canvas.height>=600 ? (canvas.width<900?162:124) : GROUND_Y+7;
 }
 function tutorialSkipButton() {
-  return {x:canvas.width-142,y:tutorialPanelY()+5,w:130,h:28};
+  return {x:canvas.width-142,y:(canvas.width<600?164:tutorialPanelY())+5,w:130,h:28};
 }
 function tutorialClick(x,y) {
   if (gameState==='TUTORIAL_COMPLETE') {
@@ -302,7 +302,7 @@ function tutorialClick(x,y) {
   }
   if (gameState!=='PLAYING' || !tutorial.active) return false;
   const b=tutorialSkipButton();
-  if (x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) {tutorialRelease();return true;}
+  if (x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h) {pauseOption=0;gameState='PAUSED';return true;}
   return false;
 }
 function drawTutorialMarker() {
@@ -321,7 +321,7 @@ function drawTutorialMarker() {
     ctx.strokeRect(target.x-6,y-6,target.width+12,height+12);
   } else {ctx.beginPath();ctx.arc(x,y,29+Math.sin(tutorial.ticks*.06)*2,0,Math.PI*2);ctx.stroke();}
   ctx.globalAlpha=1;
-  const label=step===9?(target.isAerial?'DESVIE DO DRONE':target.type==='RECICLAVEL'?'C · COMER':target.type==='SEMENTE'?'PEGUE A SEMENTE':'SUBA AQUI'):['PULAR','2 PULOS','C · COMER','X · GUARDAR','DRONE · PERIGO','SEMENTE','Y · PLANTAR','PULE SOBRE O MAR','ECOPONTO'][step];
+  const label=step===9?(target.isAerial?'DESVIE DO DRONE':target.type==='RECICLAVEL'?'♻ COLETAR':target.type==='SEMENTE'?'PEGUE A SEMENTE':'SUBA AQUI'):['PULAR','2 PULOS','♻ COLETAR','↓ ARMAZENAR','DRONE · PERIGO','SEMENTE','+ PLANTAR','PULE SOBRE O MAR','ECOPONTO'][step];
   if (canvas.height<500 && y<150) {
     const left=Math.min(canvas.width-162,target.x+(target.width||32)+22);
     artRect(left,y+5,150,26,'#102d35ed',6);
@@ -341,7 +341,7 @@ function drawTutorialCompactHUD() {
   artRect(10,12,canvas.width-20,49,'#102d35f5',9);
   typeText(`${scoreBase+Math.floor(distance)} PTS  ·  VIDAS ${lives}  ·  FASE ${phase}  ·  CARGA ${eWasteInBag}  ·  SEMENTES ${seedsInBag}`,22,43,{role:'label',size:16,maxWidth:canvas.width-150});
   artRect(canvas.width-110,12,80,32,'#315b61',8);
-  typeText('Ⅱ  P',canvas.width-70,34,{role:'button',size:16,align:'center'});
+  typeText('Ⅱ PAUSA',canvas.width-70,34,{role:'button',size:16,align:'center'});
   artRect(22,66,180,3,'#183e46',2);
   artRect(22,66,180*Math.min(1,totalCleanActions/120),3,'#a8df9b',2);
 }
@@ -364,18 +364,20 @@ function drawTutorial() {
     return;
   }
   ctx.save();ctx.translate(0,tutorial.cameraY);drawTutorialMarker();ctx.restore();
-  const step=TUTORIAL_STEPS[tutorial.step],y=tutorialPanelY();
-  const height=tutorial.step===7 && canvas.height<500 && canvas.width>=600?62:96;
+  const step=TUTORIAL_STEPS[tutorial.step],y=(canvas.width<600?164:tutorialPanelY());
+  const height=canvas.width<600?158:(tutorial.step===7&&canvas.height<500?62:96);
   artRect(8,y,canvas.width-16,height,'#102d35f5',10);
   artRect(8,y+10,3,height-20,step.color,2);
   typeText(`${String(tutorial.step+1).padStart(2,'0')}/${String(TUTORIAL_STEPS.length).padStart(2,'0')} · ${tutorial.success?'Muito bem!':step.title}`,22,y+26,{role:'button',size:16,color:tutorial.success?'#bce3a7':'#f5e7be',maxWidth:canvas.width-174,minSize:13});
-  const b=tutorialSkipButton();artRect(b.x,b.y,b.w,b.h,'#294851',5);
-  typeText('N · Sair do treino',b.x+b.w/2,b.y+19,{role:'label',size:13,align:'center'});
+  const b={...tutorialSkipButton(),y:y+5};artRect(b.x,b.y,b.w,b.h,'#294851',5);
+  typeText('Ⅱ Opções do treino',b.x+b.w/2,b.y+19,{role:'label',size:13,align:'center'});
   let copy=step.copy;
   if (tutorial.hintTicks>0) copy=tutorial.hint;
   if (tutorial.success) copy=['Boa! Vermelho indica perigo.','Isso! Dois pulos levam você mais alto.','Reciclável comido: +20 pontos.','Eletrônico guardado! Leve ao ecoponto.','Boa! Drones são perigos: desvie, não tente coletar.','Semente na mochila! Agora vamos plantar.','Árvore plantada: +50 pontos.','Travessia concluída! Use as plataformas para evitar a água.','','Circuito completo! Você reuniu tudo o que aprendeu.'][tutorial.step];
-  const font=canvas.width<480?16:18;
-  typeParagraph(copy,22,y+49,canvas.width-44,{size:font,lineHeight:canvas.width<480?19:21,color:'#e0e8da'});
+  const font=height<90?14:canvas.width<480?16:18;
+  const highlights=[['K4'],['K4'],['K1'],['K2'],['K4'],[],['K3'],['K4'],[],['K4','K1']][tutorial.step];
+  drawArcadePanel(22,y+36,132,height<90?24:height<120?48:62,highlights,tutorial.step===1);
+  typeParagraph(copy,168,y+49,canvas.width-190,{size:font,lineHeight:canvas.width<480?19:21,color:'#e0e8da'});
   const segment=(canvas.width-44)/TUTORIAL_STEPS.length;
   for(let i=0;i<TUTORIAL_STEPS.length;i++) artRect(22+i*segment,y+height-4,segment-5,3,i<tutorial.step||i===tutorial.step&&tutorial.success?'#bce3a7':i===tutorial.step?step.color:'#38535a',1);
 }
