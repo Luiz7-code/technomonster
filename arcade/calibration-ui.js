@@ -3,9 +3,18 @@
   const A=window.ArcadeInput;
   const names={K1:'Coletar · C',K2:'Armazenar · X',K3:'Plantar · Y',K4:'Pular / confirmar',L1:'Start / Pausar (K5)',UP:'Cima',DOWN:'Baixo',LEFT:'Esquerda',RIGHT:'Direita'};
   let host=null,profile=A.referenceProfile(),capture=null,neutralJob=null,queue=[],boundIdentity='',lastTime=null;
-  let isOpen=false,notice='',lastList='';
+  let isOpen=false,notice='',lastList='',lastScoreStatusUpdate=0;
   const $=id=>host.querySelector('#'+id);
   const setNotice=text=>{notice=text;};
+  function renderScoreStorage(state){
+    const output=$('scores-storage-status');
+    if(!output)return;
+    const last=state.lastSaved?' · última gravação: '+new Date(state.lastSaved).toLocaleString():'';
+    const error=state.error?' · erro: '+state.error:'';
+    const text='Método: '+state.method+' · arquivo: '+(state.available?'disponível':'indisponível')+
+      ' · registros: '+state.count+' · pendentes: '+state.pending+(state.recovered?' · backup recuperado':'')+last+error;
+    if(output.textContent!==text)output.textContent=text;
+  }
   function selectedPad() {return Array.from(navigator.getGamepads?.()||[]).find(p=>p&&String(p.index)===$('arcade-device').value&&p.connected!==false);}
   function cancel(){capture=null;neutralJob=null;queue=[];lastTime=null;}
   function describe(b){if(!b)return 'Não configurado';if(b.type==='button')return 'B'+b.index;if(b.type==='axis')return `A${b.index} ${b.sign>0?'+':'−'} (neutro ${b.neutral.toFixed(3)})`;return `POV A${b.index}: ${b.values.map(v=>v.toFixed(3)).join(', ')}`;}
@@ -41,6 +50,9 @@
       ${dialog?'<button id="arcade-save-browser">Salvar neste navegador</button>':''}
       <output id="arcade-save-status" role="status" aria-live="polite">Configuração temporária; nenhuma gravação realizada nesta tela.</output>
       <small>Salvar neste navegador não grava a pasta e pode ser perdido ao limpar dados. Se a autorização de pasta não existir, use o auxiliar offline descrito em arcade/README.md.</small>
+      <h3>Persistência das pontuações</h3><p>As corridas são gravadas automaticamente no arquivo local. Se o navegador solicitar autorização da pasta, conceda-a aqui; nenhuma confirmação é necessária após cada partida.</p>
+      <button id="scores-authorize">Autorizar pasta para pontuações</button>
+      <output id="scores-storage-status" role="status" aria-live="polite">Consultando armazenamento…</output>
       <button id="arcade-json">Exportar JSON</button><button id="arcade-js">Exportar arcade-config.js</button>
       ${dialog?'<button id="arcade-apply">Aplicar no jogo</button><button id="arcade-close">Voltar ao jogo</button>':'<p>Para instalar de forma portátil e offline, substitua o arquivo <code>arcade/arcade-config.js</code> pelo exportado. Para testar sem substituir arquivos, importe o JSON no jogo (F8).</p>'}`;
     for(const k of A.commands){
@@ -97,6 +109,20 @@
     }
     $('arcade-save-file').onclick=()=>permanent(false);
     $('arcade-save-local').onclick=()=>permanent(true);
+    if(window.ScoreStorage){
+      $('scores-authorize').onclick=async()=>{
+        $('scores-authorize').disabled=true;
+        try{renderScoreStorage(await ScoreStorage.authorizeDirectory());}
+        catch(error){const state=ScoreStorage.status();state.error=error.message;renderScoreStorage(state);}
+        finally{$('scores-authorize').disabled=false;}
+      };
+      void ScoreStorage.refresh().then(renderScoreStorage).catch(error=>{
+        const state=ScoreStorage.status();state.error=error.message;renderScoreStorage(state);
+      });
+    }else{
+      $('scores-authorize').disabled=true;
+      $('scores-storage-status').textContent='Disponível na manutenção F8 dentro do jogo.';
+    }
     if(dialog)$('arcade-save-browser').onclick=()=>{try{const next=currentProfile();ArcadeStorage.saveBrowser(next,window.TECHNOMONSTER_ARCADE_CONFIG,localStorage);ArcadeGame.configure(next);ArcadeGame.profileSource='Armazenamento deste navegador';saveStatus('SALVO NESTE NAVEGADOR para esta página do jogo. Não gravado na pasta; limpar os dados pode apagar o perfil.');}catch(error){saveStatus('Não foi possível salvar neste navegador: '+error.message);}};
     if(dialog){
       $('arcade-apply').onclick=()=>{try{const next=A.validate({...profile,holdMs:$('arcade-duration').value===''?null:Number($('arcade-duration').value)*1000});window.ArcadeGame.configure(next);profile=next;importStatus('Configuração aplicada no jogo nesta sessão. Clique em Voltar ao jogo. Exporte arcade-config.js para manter nos próximos acessos.');}catch(e){setNotice(e.message);}};
@@ -106,6 +132,7 @@
   }
   function tick(now){
     requestAnimationFrame(tick);if(!isOpen)return;
+    if(window.ScoreStorage&&now-lastScoreStatusUpdate>=1000){lastScoreStatusUpdate=now;renderScoreStorage(ScoreStorage.status());}
     try {
       if(document.hidden||!document.hasFocus()){if(capture||neutralJob){cancel();setNotice('Captura cancelada por perda de foco; inicie novamente.');}return;}
       const pads=Array.from(navigator.getGamepads?.()||[]).filter(p=>p&&p.connected!==false),signature=JSON.stringify(pads.map(p=>[p.index,p.id]));

@@ -145,6 +145,7 @@ let scoreSaved = false;
 let gameOverScore = 0;
 let gameOverPersonalBest = null;
 let gameOverNewRecord = false;
+let gameOverRunId = null;
 
 let groundSegments = [];
 let nextSeaDistance = 350;
@@ -196,6 +197,7 @@ function resetGame() {
   gameOverScore = 0;
   gameOverPersonalBest = null;
   gameOverNewRecord = false;
+  gameOverRunId = null;
   gameOverOption = 0;
   pauseOption = 0;
   ecopontoOption = 0;
@@ -261,8 +263,21 @@ function triggerGameOver() {
     const previousBest = personalScores.length ? Math.max(...personalScores) : null;
     gameOverPersonalBest = previousBest === null ? gameOverScore : Math.max(previousBest, gameOverScore);
     gameOverNewRecord = previousBest === null || gameOverScore > previousBest;
-    saveScore(name, gameOverScore);
+    if (!ScoreStorage.status().ready) {
+      gameOverPersonalBest = gameOverScore;
+      gameOverNewRecord = false;
+    }
+    gameOverRunId = saveScore(name, gameOverScore);
     scoreSaved = true;
+    const savedRunId = gameOverRunId;
+    const finalScore = gameOverScore;
+    void ScoreStorage.refresh().then(() => {
+      if (gameOverRunId !== savedRunId || gameState !== 'GAMEOVER') return;
+      const previousScores = getScores(savedRunId).filter(entry => entry.name === name).map(entry => entry.score);
+      const bestBeforeRun = previousScores.length ? Math.max(...previousScores) : null;
+      gameOverPersonalBest = bestBeforeRun === null ? finalScore : Math.max(bestBeforeRun, finalScore);
+      gameOverNewRecord = bestBeforeRun === null || finalScore > bestBeforeRun;
+    });
   }
   gameOverOption = 0;
   gameState = 'GAMEOVER';
@@ -583,15 +598,11 @@ function drawEcopontoBuilding() {
 
 function saveScore(name, score) {
   if (!name || name.trim() === '') return;
-  let scores = getScores();
-  scores.push({ name: name, score: score });
-  scores.sort((a, b) => b.score - a.score);
-  localStorage.setItem('techno_monster_scores', JSON.stringify(scores.slice(0, 5)));
+  return ScoreStorage.record(name, score);
 }
 
-function getScores() {
-  let saved = localStorage.getItem('techno_monster_scores');
-  return saved ? JSON.parse(saved) : [];
+function getScores(excludeRunId) {
+  return ScoreStorage.getScores(excludeRunId);
 }
 
 initGroundSegments();

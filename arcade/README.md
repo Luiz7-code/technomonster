@@ -2,7 +2,7 @@
 
 ## Estado e limites
 
-Branch **Arcade**, repositório ativo `.publish-redesign`. Execução offline por `index.html`, recursos locais e integração independente dos outros jogos. Teclado/mouse continuam funcionando para desenvolvimento, mas as instruções do jogador são sempre de fliperama. F8 abre a manutenção.
+A integração Arcade está incorporada à `main`. Execução offline por `index.html`, recursos locais e integração independente dos outros jogos. Teclado/mouse continuam funcionando para desenvolvimento, mas as instruções do jogador são sempre de fliperama. F8 abre a manutenção.
 
 O usuário confirmou funcionamento físico das quatro botoeiras no Windows. Relato anterior da ARC-968: Generic USB Joystick, Vendor 0079 / Product 0006, 12 botões, 10 eixos, nove sinais e simultaneidade funcionando por file://. A9 repousa em aproximadamente 3,285714. **O gabinete Linux Mint e o painel completo ainda precisam de validação física.**
 
@@ -53,7 +53,7 @@ JSON continua disponível para importação/exportação manual, mas não é nec
 
 A [File System Access API](https://developer.chrome.com/docs/capabilities/web-apis/file-system-access) exige ação do usuário, contexto permitido e autorização. A disponibilidade e a permissão em file:// dependem do navegador. Não são contornadas as proteções do navegador. Se a seleção for cancelada ou recusada, nada é anunciado como salvo.
 
-Alternativa offline incluída, sem pacotes externos: `arcade/local-save.py`, que usa somente a biblioteca padrão do **Python 3.9 ou superior**. Python precisa estar disponível no computador; essa é uma preparação inicial adicional se a API de pasta não funcionar.
+Alternativa offline incluída, sem pacotes externos: `arcade/local-save.py`, que usa somente a biblioteca padrão do **Python 3.8 ou superior**. Python precisa estar disponível no computador; essa é uma preparação inicial adicional se a API de pasta não funcionar.
 
 No Linux Mint, abra um terminal na raiz deste TechnoMonster:
 
@@ -78,6 +78,51 @@ Calibre nessa página e clique em **Salvar pelo auxiliar local**. Aguarde a conf
 O servidor atende somente 127.0.0.1, valida Host, origem de navegação e token de sessão para gravação, limita tamanho, valida o perfil e só grava o destino fixo deste jogo. Não habilita CORS, não permite caminhos de destino enviados pelo navegador e não altera outros jogos. Porta 8765 ocupada: encerre a outra instância antes de iniciar.
 
 **Nenhuma alteração no launcher foi feita.** A alternativa exige abrir o auxiliar e a URL local para manutenção. Caso o gabinete precise abrir essa manutenção por um atalho, esse atalho pode executar o comando acima; isso deve ser configurado especificamente para TechnoMonster no SENAI. Não há instalação de serviço nem mudança automática no menu do Gomes.
+
+## Persistência automática de pontuações
+
+O arquivo principal é `data/scores.json`, criado automaticamente na primeira leitura. A cópia anterior fica em `data/scores.json.bak`. O formato é versionado (`version: 1`) e mantém o ranking atual de até cinco registros, ordenados por pontuação, mais um ledger de IDs processados para idempotência (sem guardar um histórico de placares). Corridas novas incluem um `runId` estável para impedir duplicação em tentativas repetidas. O conteúdo é dado de execução e `/data/` está no `.gitignore`.
+
+O mesmo armazenamento alimenta o quadro de recordes e a tela final. Uma corrida encerrada por perda de vidas ou voluntariamente no ecoponto é registrada automaticamente uma única vez; saídas do tutorial não são pontuadas. Pontuações antigas do `localStorage` são migradas na primeira sincronização, sem repetir entradas já encontradas no arquivo. A pontuação/ranking existente continua limitado aos cinco melhores.
+
+### Chrome / Edge: arquivo autorizado
+
+1. Abra `index.html` por `file://` e pressione **F8**.
+2. Em **Persistência das pontuações**, clique **Autorizar pasta para pontuações** e escolha a pasta que contém o `index.html` do TechnoMonster. O jogo cria `data/scores.json` automaticamente.
+3. O jogo verifica a permissão guardada em IndexedDB ao abrir. Se ela não continuar válida após fechar o navegador, volte ao F8 e autorize de novo. A autorização nunca é solicitada após cada partida.
+4. Enquanto o arquivo estiver acessível, o fim da corrida grava automaticamente e verifica o resultado. A gravação nativa serializa abas concorrentes com Web Locks. O F8 informa método, disponibilidade, número de registros, última gravação confirmada, pendências, recuperação de backup e erros.
+
+Enquanto o arquivo não estiver disponível, corridas ainda não confirmadas ficam na fila do armazenamento local do navegador, quando permitido, e são sincronizadas sem duplicação assim que o arquivo voltar a estar acessível. Essa contingência não substitui o arquivo permanente. Não é exibida confirmação de gravação permanente antes de uma resposta bem-sucedida.
+
+### Firefox / Chrome / Edge: auxiliar Python e script Linux
+
+No Linux Mint, execute a partir da pasta do jogo:
+
+```sh
+sh iniciar-technomonster.sh
+```
+
+O script identifica sua própria pasta, verifica Python 3.8+, inicia ou reutiliza o auxiliar local dessa mesma cópia e abre o navegador padrão. Para escolher um navegador instalado, defina `TECHNOMONSTER_BROWSER` com o nome/caminho do executável antes do comando, por exemplo:
+
+```sh
+TECHNOMONSTER_BROWSER=firefox sh iniciar-technomonster.sh
+```
+
+O jogo será servido em `http://127.0.0.1:8765/index.html`. Mantenha o auxiliar em execução enquanto joga; ele grava cada corrida em `data/scores.json`, cria backup, sincroniza o arquivo em disco e usa substituição atômica sob bloqueio concorrente. Ao reiniciar o auxiliar, os recordes são carregados do arquivo. O script guarda o log em `~/.cache/technomonster/local-save.log`. Para encerrar o auxiliar, feche o processo Python correspondente ou reinicie o equipamento.
+
+Também é possível iniciar o auxiliar manualmente:
+
+```sh
+python3 arcade/local-save.py
+```
+
+Depois abra a URL local acima. Em manutenção, F8 mostra **Auxiliar Python (localhost)** quando a API local está respondendo. Não use a URL de outro jogo: o servidor só atende loopback e recusa requisições que não pertençam à origem local autorizada. Os arquivos de pontuação não são publicados como conteúdo HTTP estático.
+
+### Integração com o menu externo
+
+Sem alterar o launcher compartilhado, configure apenas a entrada do TechnoMonster para executar `sh "/caminho/para/technomonster/iniciar-technomonster.sh"`. Se o launcher aceitar somente uma URL, configure-o para `http://127.0.0.1:8765/index.html`, garantindo que o auxiliar tenha sido iniciado antes; o script é a opção recomendada pois inicia e verifica o serviço. A URL `file://.../index.html` continua disponível quando o armazenamento nativo de pasta funcionar.
+
+Em caso de JSON principal inválido, o sistema tenta recuperar a cópia `.bak` válida. Se ambas forem inválidas, não as substitui por uma lista vazia: mantém os arquivos intactos e reporta o erro no F8/terminal. Falhas de permissão ou disco mantêm a corrida na fila local quando o navegador permite. A disponibilidade de File System Access e a persistência de permissões variam por navegador; no Firefox, use o auxiliar.
 
 ## Operação do jogo
 
@@ -116,7 +161,9 @@ A futura ativação está centralizada em `ArcadeGame.externalReturn` (`enabled:
 ## Arquivos principais
 
 - `input-core.js`, `game-input.js`: entrada e integração.
-- `profile-storage.js`, `arcade-config.js`, `local-save.py`: persistência.
+- `profile-storage.js`, `arcade-config.js`, `local-save.py`: persistência da calibração.
+- `../js/score-storage.js`: ranking, arquivo, contingência e sincronização.
+- `../iniciar-technomonster.sh`: inicialização do auxiliar no Linux Mint.
 - `calibration.html`, `calibration-ui.js`, `calibration.css`: manutenção.
 - `panel-art.js`: desenho compartilhado do painel e opções adicionais de pausa.
 - `gamepad-diagnostic*`, `panel-input.js`: diagnóstico preservado.
@@ -126,7 +173,7 @@ A futura ativação está centralizada em `ArcadeGame.externalReturn` (`enabled:
 
 Testes de lógica: calibração completa/parcial, sinais redundantes, POV/diagonais, A9, histerese, simultaneidade, detector, foco/desconexão/contexto; persistência validada, backups, atualizações, permissão recusada, falha em escrita/fechamento, armazenamento bloqueado e precedência arquivo/navegador.
 
-Auxiliar Python: gravação real em diretório temporário, backup, payload inválido e falha de disco simulada preservando arquivo anterior.
+Auxiliar Python: gravação real em diretório temporário, backup, payload inválido e falha de disco simulada preservando arquivo anterior. Pontuações: criação e leitura reais em diretório temporário, múltiplos jogadores/corridas, ranking de cinco, ID duplicado, corrupção/backup, concorrência por threads e processos, reinício do servidor e endpoints HTTP autenticados; a validação de falha física de disco e permissões do navegador é simulada.
 
 Edge 158.0.4370.45 / Windows / headless / offline: fluxo de jogo, calibração parcial, importação, pulo duplo, coleta/armazenamento/plantio, pausa, menus, nickname, Game Over/ecoponto/conclusão, teclado/mouse, foco/hotplug, armazenamento e reabertura. Seleção/gravação de pasta com APIs simuladas para conceder/recusar/indisponibilidade; carregamento de um arquivo JS salvo real em nova página file://. As permissões nativas do usuário **não** foram automatizadas nem constituem teste físico de gravação no gabinete.
 
@@ -156,4 +203,4 @@ Testes de navegador exigem Playwright/navegador já instalados na máquina de de
 4. Avaliar ergonomia/legibilidade no monitor e painel montados.
 5. Definir com Gomes a duração e o mecanismo de retorno externo; somente então ativá-lo.
 
-Não houve merge com main nem alteração do launcher. O relato de funcionamento de quatro botoeiras no Windows é físico; as verificações desta rodada são remotas/simuladas e não substituem a validação Linux.
+O código integrado está na `main`; nenhuma alteração no launcher externo foi feita. O relato de funcionamento de quatro botoeiras no Windows é físico; as verificações desta rodada são remotas/simuladas e não substituem a validação Linux Mint.
