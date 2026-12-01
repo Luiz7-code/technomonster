@@ -44,7 +44,7 @@ function artText(text,x,y,size=12,color=ART.paper,align='left') {
 function artNoise(n) { return ((Math.sin(n*127.1+311.7)*43758.5453)%1+1)%1; }
 function paintCity() {
   ctx.save();
-  if(gameState==='PLAYING') { artClock++; visualClean+=(Math.min(1,totalCleanActions/120)-visualClean)*0.012; }
+  if(gameState==='PLAYING') { artClock++; visualClean+=(Math.min(1,totalCleanActions/CITY_TRANSFORMATION_POINTS)-visualClean)*0.012; }
   const c=visualClean, t=artClock, horizon=GROUND_Y;
   const shakeMargin=screenShake*.75;
   const cloudColor=interpolateColor('#59615d','#f8dac6',c);
