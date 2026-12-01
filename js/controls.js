@@ -13,7 +13,8 @@ function handleVirtualKeyPress(char) {
   }
 }
 
-window.addEventListener('keydown', (e) => {
+function handleGameKey(e) {
+  if (window.ArcadeSetup?.isOpen) return;
   if (e.repeat) return;
   if (gameState === 'INTRO') {
     e.preventDefault();
@@ -78,17 +79,13 @@ window.addEventListener('keydown', (e) => {
 
     // Navegação no Menu de Pause
     if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowUp' || e.code === 'KeyW') {
-      pauseOption = 0;
+      pauseOption = (pauseOption + 2) % 3;
     } else if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowDown' || e.code === 'KeyS') {
-      pauseOption = 1;
+      pauseOption = (pauseOption + 1) % 3;
     }
 
     if (e.code === 'Enter' || e.code === 'Space') {
-      if (pauseOption === 0) {
-        gameState = 'PLAYING';
-      } else {
-        gameState = 'MENU';
-      }
+      arcadePauseChoose(pauseOption);
     }
     return;
   }
@@ -202,7 +199,8 @@ window.addEventListener('keydown', (e) => {
     resetGame();
     beginFirstRun();
   }
-});
+}
+window.addEventListener('keydown', handleGameKey);
 
 // INTERAÇÃO VIA CLIQUE DE MOUSE / TOQUE
 window.addEventListener('load', () => {
@@ -210,6 +208,7 @@ window.addEventListener('load', () => {
   if (!gameCanvas) return;
 
   gameCanvas.addEventListener('click', (e) => {
+    if (window.ArcadeSetup?.isOpen) return;
     if (gameState === 'INTRO') { if (!introSoundClick(e)) finishIntro(); return; }
     if (titlePointer(e, true)) return;
     const rect = gameCanvas.getBoundingClientRect();
@@ -225,7 +224,7 @@ window.addEventListener('load', () => {
     if (['PAUSED','ECOPONTO_PAUSE','GAMEOVER'].includes(gameState)) {
       const choice=uiActionButtons(gameState).findIndex(b=>clickX>=b.x&&clickX<=b.x+b.w&&clickY>=b.y&&clickY<=b.y+b.h);
       if(choice>=0){
-        if(gameState==='PAUSED')gameState=choice===0?'PLAYING':'MENU';
+        if(gameState==='PAUSED')arcadePauseChoose(choice);
         else if(gameState==='ECOPONTO_PAUSE'){if(choice===0)continueFromEcoponto();else finishEcopontoRun();}
         else if(choice===0){resetGame();beginFirstRun();playBackgroundMusic();}else gameState='MENU';
         return;

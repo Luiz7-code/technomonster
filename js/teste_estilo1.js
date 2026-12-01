@@ -299,7 +299,7 @@ function paintItems() {
     }
     ctx.restore();
     if(isPlayerNearItem(item) && !(typeof tutorial!=='undefined' && tutorial.active)) {
-      const label={RECICLAVEL:'C · RECICLAR',ELETRONICO:'X · GUARDAR',SEMENTE:'SEMENTE',CANTEIRO:'Y · PLANTAR'}[item.type];
+      const label={RECICLAVEL:'♻ COLETAR',ELETRONICO:'↓ ARMAZENAR',SEMENTE:'SEMENTE',CANTEIRO:'+ PLANTAR'}[item.type];
       const labelX=Math.max(74,Math.min(canvas.width-74,x));
       artRect(labelX-70,y-49,140,25,ART.ink,7); typeText(label,labelX,y-32,{role:'label',size:14,color:ART.paper,align:'center',maxWidth:128});
     }

@@ -8,14 +8,14 @@ function uiScreenCopy(text,y,{color='#f5e7be',size=20}={}) {
 function drawPauseOverlay() {
   artRect(0,0,canvas.width,canvas.height,'#0f172ae8');
   uiScreenTitle('Jogo pausado',canvas.height/2-65);
-  uiDrawActions('PAUSED',['Continuar','Sair para o menu'],pauseOption);
-  const last=uiActionButtons('PAUSED')[1];
-  uiScreenCopy('Setas para escolher · Enter para confirmar',last.y+last.h+32,{size:16,color:'#c3d6ca'});
+  uiDrawActions('PAUSED',arcadePauseOptions(),pauseOption);
+  const last=uiActionButtons('PAUSED').at(-1);
+  arcadeHint((canvas.width-Math.min(380,canvas.width-32))/2,last.y+last.h+12,Math.min(380,canvas.width-32),['NAV','K4'],'Escolha e confirme.',48);
 }
 function drawNicknameScreen() {
   drawParallaxCity();artRect(0,0,canvas.width,canvas.height,'#102d35a8');
   uiScreenTitle('TECHNOMONSTER',Math.max(40,canvas.height/2-190));
-  uiScreenCopy('Escolha seu nome no teclado ou joystick',Math.max(78,canvas.height/2-150),{size:18});
+  uiScreenCopy('Escolha as letras com o joystick',Math.max(78,canvas.height/2-150),{size:18});
   const width=Math.min(360,canvas.width-40),y=Math.max(100,canvas.height/2-125);
   artRect((canvas.width-width)/2,y,width,48,'#102d35',7);
   typeText((playerName||'')+(Math.floor(Date.now()/500)%2===0?'_':''),canvas.width/2,y+33,{role:'score',size:26,align:'center',color:'#e5c590',maxWidth:width-24});
@@ -24,12 +24,14 @@ function drawNicknameScreen() {
     artRect(b.x,b.y,b.w,b.h,selected?'#e5c590':'#1e293b',4);
     typeText(b.char,b.x+b.w/2,b.y+b.h*.7,{role:'button',size:Math.min(22,b.w*.6),color:selected?'#102d35':'#f5e7be',align:'center',maxWidth:b.w-4,minSize:12});
   });
+  const bottom=Math.max(...uiNicknameKeys().flat().map(b=>b.y+b.h));
+  if(canvas.height-bottom>76)arcadeHint((canvas.width-Math.min(380,canvas.width-32))/2,bottom+12,Math.min(380,canvas.width-32),['NAV','K4'],'Superior direito confirma. Escolha OK para terminar.');
 }
 function drawStartScreen() {
   drawParallaxCity();artRect(0,0,canvas.width,canvas.height,'#102d35b8');
   uiScreenTitle('TECHNOMONSTER',canvas.height/2-110);
   const end=uiScreenCopy(`Olá, ${playerName||'JOGADOR'}! Limpe a cidade para fazê-la brilhar novamente.`,canvas.height/2-50);
-  uiScreenCopy('Espaço ou ↑ para iniciar',end+28,{color:'#bce3a7',size:20});
+  arcadeHint((canvas.width-Math.min(400,canvas.width-32))/2,end+14,Math.min(400,canvas.width-32),['L1','K4'],'Último à direita: iniciar. Superior direito também confirma.');
 }
 function drawEcopontoOverlay() {
   artRect(0,0,canvas.width,canvas.height,'#0f172af2');

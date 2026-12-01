@@ -1,0 +1,14 @@
+/* Maintenance interface only; never styles the game canvas or its menus. */
+body[data-arcade-calibration]{margin:0;background:#14242b;color:#edf2e6;font:16px/1.5 system-ui,sans-serif}
+body[data-arcade-calibration] main{max-width:1000px;margin:auto;padding:24px}
+body[data-arcade-calibration] a{color:#a8df9b}
+.arcade-setup{box-sizing:border-box;background:#182e36;color:#edf2e6;padding:24px;border:1px solid #78968c;border-radius:12px;font:16px/1.5 system-ui,sans-serif}
+dialog.arcade-setup{width:min(940px,94vw);max-height:90vh;overflow:auto}
+dialog.arcade-setup::backdrop{background:#000b}
+.arcade-setup *{box-sizing:border-box}
+.arcade-setup h2{margin-top:0}.arcade-setup label{display:block;margin:12px 0}
+.arcade-setup button,.arcade-setup select,.arcade-setup input{font:inherit;padding:8px;margin:4px;max-width:100%;border:1px solid #78968c;border-radius:5px;background:#263e47;color:#edf2e6}
+.arcade-setup button{cursor:pointer}.arcade-setup button:hover,.arcade-setup button:focus-visible{background:#3b6158;outline:2px solid #b6e6a7}
+.arcade-setup table{border-collapse:collapse;width:100%}.arcade-setup td,.arcade-setup th{padding:8px;border-bottom:1px solid #54716b;text-align:left;overflow-wrap:anywhere}
+.arcade-setup output{display:block;padding:12px;background:#102029;border-left:4px solid #b6e6a7;white-space:pre-wrap;overflow-wrap:anywhere}
+.arcade-setup .arcade-scroll{overflow-x:auto}.arcade-setup small{display:block;color:#cad8d0}

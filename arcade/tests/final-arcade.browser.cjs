@@ -1,0 +1,46 @@
+const assert=require('node:assert/strict'),path=require('node:path'),fs=require('node:fs'),os=require('node:os'),{pathToFileURL}=require('node:url');
+const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
+const root=path.resolve(__dirname,'../..'),url=pathToFileURL(path.join(root,'index.html')).href;
+(async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.TEST_BROWSER_CHANNEL?{channel:process.env.TEST_BROWSER_CHANNEL}:{})});
+ try{
+  const context=await browser.newContext({offline:true,viewport:{width:1280,height:720}}),page=await context.newPage(),errors=[],network=[];
+  page.on('pageerror',e=>errors.push(e.message));page.on('request',r=>{if(/^https?:/.test(r.url()))network.push(r.url());});
+  await page.goto(url+'#arcade-config');await page.locator('#arcade-save-browser').click();assert.match(await page.locator('#arcade-save-status').textContent(),/SALVO NESTE NAVEGADOR/);
+  await page.reload();assert.equal(await page.evaluate(()=>ArcadeGame.profileSource),'Armazenamento deste navegador');
+  await page.close();const reopened=await context.newPage();await reopened.goto(url+'#arcade-config');assert.equal(await reopened.evaluate(()=>ArcadeGame.profileSource),'Armazenamento deste navegador');
+  await reopened.evaluate(()=>{window.showDirectoryPicker=undefined;});await reopened.locator('#arcade-save-file').click();assert.match(await reopened.locator('#arcade-save-status').textContent(),/NÃO confirmada/);
+  await reopened.evaluate(()=>{window.showDirectoryPicker=async()=>{throw new DOMException('Recusado','NotAllowedError');};});await reopened.locator('#arcade-save-file').click();await reopened.waitForFunction(()=>document.querySelector('#arcade-save-status').textContent.includes('Recusado'));
+  await reopened.evaluate(()=>{
+    window.savedFiles={'index.html':'TechnoMonster','input-core.js':'core','arcade-config.js':'OLD'};
+    const dir={name:'Jogo',async getDirectoryHandle(){return dir;},async getFileHandle(name){return {getFile:async()=>({text:async()=>savedFiles[name]}),createWritable:async()=>{let staged;return {write:async text=>{staged=text;},close:async()=>{savedFiles[name]=staged;},abort:async()=>{}};}};}};
+    window.showDirectoryPicker=async()=>dir;
+  });
+  await reopened.locator('#arcade-save-file').click();await reopened.waitForFunction(()=>document.querySelector('#arcade-save-status').textContent.includes('CONCLUÍDA'));
+  const saved=await reopened.evaluate(()=>savedFiles['arcade-config.js']);assert.equal(await reopened.evaluate(()=>savedFiles['arcade-config.js.bak']),'OLD');
+  // Reopen an actual local HTML with the saved JS file, without browser storage.
+  const folder=fs.mkdtempSync(path.join(os.tmpdir(),'tm-profile-'));
+  try{
+    fs.writeFileSync(path.join(folder,'arcade-config.js'),saved);
+    fs.writeFileSync(path.join(folder,'index.html'),`<script src="${pathToFileURL(path.join(root,'arcade/input-core.js')).href}"></script><script src="${pathToFileURL(path.join(root,'arcade/profile-storage.js')).href}"></script><script src="arcade-config.js"></script><script>window.result=ArcadeStorage.load(window.TECHNOMONSTER_ARCADE_CONFIG,null);</script>`);
+    const filePage=await context.newPage();await filePage.goto(pathToFileURL(path.join(folder,'index.html')).href);assert.equal(await filePage.evaluate(()=>result.source),'Arquivo permanente');assert.equal(await filePage.evaluate(()=>result.profile.bindings.K1.index),0);await filePage.close();
+  }finally{fs.rmSync(folder,{recursive:true,force:true});}
+  reopened.on('pageerror',e=>errors.push(e.message));await reopened.locator('#arcade-close').click();
+  await reopened.evaluate(()=>{tutorialChoice.answered=true;window.texts=new Set();const original=typeText;typeText=function(text,...args){texts.add(String(text));return original(text,...args);};});
+  const shots=process.env.ARCADE_SCREENSHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
+  for(const [width,height] of [[1280,720],[390,844],[844,390]]){
+    await reopened.setViewportSize({width,height});
+    for(const state of ['MENU','CONTROLS','TUTORIAL','NICKNAME','START','PAUSED','GAMEOVER','ECOPONTO_PAUSE','TUTORIAL_COMPLETE','RECORDS','CREDITS','INTRO']){
+      await reopened.evaluate(state=>{gameState=state;titleUI.pending=null;intro.started=performance.now();texts.clear();},state);await reopened.waitForTimeout(140);
+      const texts=await reopened.evaluate(()=>[...texts]);assert.ok(!texts.some(t=>/\b(ENTER|ESPAÇO|ESC|TECLADO|MOUSE|CLIQUE|SETAS)\b|\b[CXYP]\s*·/i.test(t)),state+': '+texts.join(' / '));
+      if(shots&&['CONTROLS','NICKNAME','PAUSED'].includes(state))await reopened.screenshot({path:path.join(shots,`${state}-${width}.png`)});
+    }
+    await reopened.evaluate(()=>{startTutorial();tutorialPrepare(2);});await reopened.waitForTimeout(160);
+    if(shots)await reopened.screenshot({path:path.join(shots,`TUTORIAL-${width}.png`)});
+  }
+  await reopened.evaluate(()=>{startTutorial();tutorialPrepare(3);gameState='PAUSED';pauseOption=2;handleGameKey({code:'Enter',key:'Enter',preventDefault(){}});});assert.equal(await reopened.evaluate(()=>gameState),'PLAYING');assert.equal(await reopened.evaluate(()=>tutorial.step),3);
+  await reopened.evaluate(()=>{tutorial.active=false;gameState='PAUSED';pauseOption=2;scoreBase=700;handleGameKey({code:'Enter',key:'Enter',preventDefault(){}});});assert.equal(await reopened.evaluate(()=>scoreBase),0);
+  assert.equal(await reopened.evaluate(()=>ArcadeGame.externalReturn.enabled),false);assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
+  console.log('PASS browser storage/reopen; granted/denied/missing folder API (mock); real file profile reload; player text audit; three resolutions; pause retry/restart; external exit disabled. Physical permissions/Linux still pending.');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

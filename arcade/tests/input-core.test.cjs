@@ -1,0 +1,40 @@
+const assert=require('node:assert/strict');
+const A=require('../input-core.js');
+const {simulatedPad,Tracker}=require('../gamepad-diagnostic-core.js');
+const pad=simulatedPad(0,12,10);pad.id='Generic USB Joystick (Vendor: 0079 Product: 0006)';pad.axes[9]=3.285714;
+let profile=A.referenceProfile();profile.device={id:pad.id,buttons:12,axes:10};profile.neutral=[...pad.axes];
+// Guided capture: rest, stable press, release. Partial profile has no guessed L1/directions.
+function capture(command,press,release,mode='auto') {
+ const c=new A.Capture(profile.neutral,command,mode);
+ c.sample(pad,0);c.sample(pad,210);press();assert.equal(c.sample(pad,220),null);c.sample(pad,410);release();assert.equal(c.sample(pad,420),null);return c.sample(pad,630);
+}
+for(let i=0;i<4;i++)profile.bindings['K'+(i+1)]=capture('K'+(i+1),()=>pad.buttons[i].pressed=true,()=>pad.buttons[i].pressed=false);
+assert.deepEqual(profile.bindings.K1,{type:'button',index:0});
+assert.equal(profile.bindings.L1,null);
+profile.bindings.L1=capture('L1',()=>pad.buttons[4].pressed=true,()=>pad.buttons[4].pressed=false);
+for(const [k,v] of [['UP',-1],['RIGHT',-3/7],['DOWN',1/7],['LEFT',5/7]])profile.bindings[k]=capture(k,()=>pad.axes[9]=v,()=>pad.axes[9]=3.285714);
+profile=A.validate(profile);assert.equal(Object.values(profile.bindings).filter(Boolean).length,9);
+assert.deepEqual(A.validate(JSON.parse(JSON.stringify(profile))),profile);
+assert.equal(A.active(profile.bindings.UP,pad),false);pad.axes[9]=-5/7;
+assert.equal(A.active(profile.bindings.UP,pad),true);assert.equal(A.active(profile.bindings.RIGHT,pad),true);assert.equal(A.active(profile.bindings.LEFT,pad),false);pad.axes[9]=3.285714;
+const analog=capture('UP',()=>pad.axes[1]=-.9,()=>pad.axes[1]=0,'axis');assert.equal(analog.type,'axis');
+pad.axes[1]=-.3;assert.equal(A.active(analog,pad),false);assert.equal(A.active(analog,pad,true),true);pad.axes[1]=0;
+// Simultaneous signals are not accepted by calibration.
+const c=new A.Capture(profile.neutral,'K1');c.sample(pad,0);c.sample(pad,210);pad.buttons[0].pressed=pad.buttons[1].pressed=true;c.sample(pad,220);assert.equal(c.sample(pad,500),null);pad.buttons[0].pressed=pad.buttons[1].pressed=false;
+// Redundant representations can be explicitly narrowed to the chosen sensor.
+const narrowed=new A.Capture(profile.neutral,'UP','auto','axis:9');narrowed.sample(pad,0);narrowed.sample(pad,210);
+pad.buttons[5].pressed=true;pad.axes[9]=-1;narrowed.sample(pad,220);narrowed.sample(pad,410);
+pad.buttons[5].pressed=false;pad.axes[9]=3.285714;narrowed.sample(pad,420);assert.equal(narrowed.sample(pad,630).type,'hat');
+assert.throws(()=>A.validate({...profile,bindings:{...profile.bindings,K2:profile.bindings.K1}}));
+assert.throws(()=>A.validate({...profile,holdMs:-1}));assert.throws(()=>A.validate({...profile,version:2}));
+const reader=new A.Reader({...profile,holdMs:500});let now=0;
+const sample=(context='PLAYING',delta=50,visible=true)=>reader.sample(pad,now+=delta,context,visible);
+for(let i=0;i<5;i++)sample();pad.buttons[1].pressed=pad.buttons[3].pressed=true;
+assert.deepEqual(sample().pressed,['K2','K4']);let fired=0;for(let i=0;i<15;i++)fired+=sample().combo.reached?1:0;assert.equal(fired,1);assert.equal(sample().combo.externalReturnEnabled,false);
+assert.deepEqual(sample('PAUSED').pressed,[]);for(let i=0;i<5;i++)assert.deepEqual(sample('PAUSED').pressed,[]);
+pad.buttons[1].pressed=pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample('PAUSED');pad.buttons[3].pressed=true;assert.deepEqual(sample('PAUSED').pressed,['K4']);
+sample('PAUSED',50,false);assert.deepEqual(sample('PAUSED').pressed,[]);pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample('PAUSED');
+pad.connected=false;sample();pad.connected=true;pad.buttons[3].pressed=true;assert.deepEqual(sample().pressed,[]);pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample();pad.buttons[3].pressed=true;assert.deepEqual(sample().pressed,['K4']);assert.deepEqual(sample('PLAYING',500).pressed,[]);
+pad.buttons[3].pressed=false;const tracker=new Tracker('real');tracker.sample([pad]);assert.equal(tracker.current.get(0).axisStates[9],0);pad.axes[9]=-1;tracker.sample([pad]);assert.notEqual(tracker.current.get(0).axisStates[9],0);pad.axes[9]=3.285714;tracker.sample([pad]);assert.equal(tracker.current.get(0).axisStates[9],0);
+pad.axes[2]=.5;tracker.sample([pad]);tracker.recordNeutral();tracker.sample([pad]);assert.equal(tracker.current.get(0).axisStates[2],0);
+console.log('PASS complete/partial calibration, analog/hats/diagonals, A9 neutral, validation/roundtrip, hysteresis, simultaneous presses, one-shot hold, focus/context/disconnect/gap guards');

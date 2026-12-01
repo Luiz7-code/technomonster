@@ -54,6 +54,8 @@ const gameFontsReady=Promise.race([
 function uiActionButtons(kind) {
   const compact=canvas.width<560,w=compact?Math.min(320,canvas.width-40):220,h=48,gap=12;
   const y=kind==='GAMEOVER'?canvas.height-(compact?142:90):canvas.height/2+(kind==='ECOPONTO_PAUSE'?32:10);
+  const count=kind==='PAUSED'?3:2;
+  if(kind==='PAUSED'){const width=Math.min(320,canvas.width-40),top=canvas.height/2-24;return Array.from({length:count},(_,i)=>({x:(canvas.width-width)/2,y:top+i*54,w:width,h:44}));}
   return [0,1].map(i=>({x:compact?(canvas.width-w)/2:canvas.width/2+(i?gap/2:-w-gap/2),y:y+(compact?i*(h+gap):0),w,h}));
 }
 function uiNicknameKeys() {
@@ -77,7 +79,7 @@ function paintTypeHUD() {
   ['VIDAS','FASE','CARGA','SEMENTES'].forEach((label,i)=>typeText(label,start+i*col,yy,{role:'label',size:12,color:'#aac8bd',maxWidth:col-6}));
   for(let i=0;i<3;i++)artOval(start+6+i*17,yy+18,5,5,i<lives?ART.copper:'#34555b');
   [String(phase).padStart(2,'0'),eWasteInBag,seedsInBag].forEach((value,i)=>typeText(value,start+(i+1)*col,yy+23,{role:'score',size:21,maxWidth:col-6}));
-  artRect(canvas.width-110,12,80,32,'#315b61',8);typeText('Ⅱ  P',canvas.width-70,34,{role:'button',size:16,align:'center'});
+  artRect(canvas.width-110,12,80,32,'#315b61',8);typeText('Ⅱ PAUSA',canvas.width-70,34,{role:'button',size:16,align:'center'});
   const barY=top+height+8,barW=Math.min(180,w*.4);
   artRect(pad,barY,barW,4,'#183e46',2);artRect(pad,barY,barW*Math.min(1,totalCleanActions/120),4,ART.mint,2);
   typeText('CIDADE EM REGENERAÇÃO',pad,barY+21,{role:'label',size:12,color:'#e4e5cb',outline:true});
