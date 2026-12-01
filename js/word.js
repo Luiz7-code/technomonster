@@ -142,6 +142,9 @@ let ecopontoBuilding = null;
 let spawnTimer = 0;
 let ecopontoTimer = 0;
 let scoreSaved = false;
+let gameOverScore = 0;
+let gameOverPersonalBest = null;
+let gameOverNewRecord = false;
 
 let groundSegments = [];
 let nextSeaDistance = 350;
@@ -190,6 +193,10 @@ function resetGame() {
   spawnTimer = 0;
   ecopontoTimer = 0;
   scoreSaved = false;
+  gameOverScore = 0;
+  gameOverPersonalBest = null;
+  gameOverNewRecord = false;
+  gameOverOption = 0;
   pauseOption = 0;
   ecopontoOption = 0;
   nextSeaDistance = 350;
@@ -248,9 +255,16 @@ function triggerGameOver() {
   if (tutorial.active && gameState === 'PLAYING') { tutorialRetry('Vamos tentar de novo. No treino, suas vidas são preservadas.'); return; }
   if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
   if (!scoreSaved) {
-    saveScore(playerName || "JOGADOR", scoreBase + Math.floor(distance));
+    const name = playerName || "JOGADOR";
+    gameOverScore = scoreBase + Math.floor(distance);
+    const personalScores = getScores().filter(entry => entry.name === name).map(entry => entry.score);
+    const previousBest = personalScores.length ? Math.max(...personalScores) : null;
+    gameOverPersonalBest = previousBest === null ? gameOverScore : Math.max(previousBest, gameOverScore);
+    gameOverNewRecord = previousBest === null || gameOverScore > previousBest;
+    saveScore(name, gameOverScore);
     scoreSaved = true;
   }
+  gameOverOption = 0;
   gameState = 'GAMEOVER';
 }
 

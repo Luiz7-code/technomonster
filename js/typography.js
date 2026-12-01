@@ -52,6 +52,7 @@ const gameFontsReady=Promise.race([
   new Promise(resolve=>setTimeout(resolve,3000))
 ]);
 function uiActionButtons(kind) {
+  if(kind==='GAMEOVER')return gameOverActionButtons();
   const compact=canvas.width<560,w=compact?Math.min(320,canvas.width-40):220,h=48,gap=12;
   const y=kind==='GAMEOVER'?canvas.height-(compact?142:90):canvas.height/2+(kind==='ECOPONTO_PAUSE'?32:10);
   const count=kind==='PAUSED'?3:2;
