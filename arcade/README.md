@@ -1,94 +1,114 @@
-# Diagnóstico offline da controladora — TechnoMonster
+# Integração arcade — TechnoMonster
 
-Ferramenta independente para a primeira etapa de integração do fliperama. Abra **`gamepad-diagnostic.html`** no navegador. Mantenha os arquivos `gamepad-diagnostic*` e `panel-input.js` juntos; nenhum arquivo do jogo precisa ser alterado.
+Desenvolvimento na branch **Arcade**. Funciona offline com scripts locais e abertura direta de `index.html`. Nenhum merge com `main` e nenhuma comunicação com o menu externo.
 
-## Painel confirmado e combinação de retorno
+## Resultados físicos informados pelo responsável
 
-| Posição | Botoeira | Índice informado no Windows | Ação lógica |
+A ARC-968 foi testada **pelo responsável, no Windows**, usando o diagnóstico: Generic USB Joystick, Vendor 0079 / Product 0006, 12 botões e 10 eixos, nove entradas respondendo e acionamentos simultâneos funcionando via `file://`. O repouso de A9 é aproximadamente **3,285714**. Esses resultados não comprovam ainda a integração nova nem o funcionamento no Linux Mint.
+
+| Comando | Posição | Referência Windows | Função |
 |---|---|---|---|
-| Superior esquerdo | K2 | B1 | Armazenar eletrônico |
-| Superior direito | K4 | B3 | Pular, pulo duplo / confirmar |
-| Inferior esquerdo | K1 | B0 | Coletar reciclável |
-| Inferior central | K3 | B2 | Plantar |
-| Último à direita | L1 (antigo K5) | A confirmar | Start / Pausar |
+| K1 | Inferior esquerdo | B0 | Coletar, mesma ação de C |
+| K2 | Superior esquerdo | B1 | Armazenar eletrônico, mesma ação de X |
+| K3 | Inferior central | B2 | Plantar, mesma ação de Y |
+| K4 | Superior direito | B3 | Pulo / pulo duplo / confirmar |
+| L1 (antigo K5) | Último à direita | A calibrar | Start / Pausar / confirmar fora da partida |
+| UP, DOWN, LEFT, RIGHT | Joystick | A calibrar | Navegação das interfaces; não pula durante a partida |
 
-O botão branco isolado é de alimentação elétrica e não tem função no software. A cor branca de K2 não muda sua função: são botões distintos.
+O botão branco **isolado** alimenta eletricamente o fliperama: não existe comando para ele. A cor branca de K2 em um painel de teste não altera essa distinção.
 
-O painel de calibração no diagnóstico permite editar os índices e escolher qual controle observar. Real e simulação mantêm configurações separadas nesta sessão. A configuração é exportada no relatório; não é gravada automaticamente no jogo. Direções do joystick continuam sem mapeamento presumido.
+## Testar agora com quatro botoeiras
 
-`panel-input.js` prepara estados lógicos independentes e um detector de K2 + K4. A duração padrão é **indefinida** (`null`); um valor em segundos pode ser aplicado somente para diagnóstico. Detecta uma vez por retenção contínua, sem atrasar nem suprimir armazenar/pular. Liberação, desconexão, troca de dispositivo/origem, reconfiguração, perda de foco ou intervalo entre amostras maior que 250 ms reiniciam a contagem. O limite de interrupção evita interpretar uma aba suspensa como retenção contínua.
+1. Abra `arcade/calibration.html` no navegador, conecte a controladora, mantenha a janela em foco e acione uma botoeira para o navegador expor o dispositivo.
+2. Selecione o controle. Solte tudo e centralize o joystick, se conectado. Clique em **Registrar repouso** e aguarde a confirmação (meio segundo estável). A ferramenta não consegue adivinhar se um eixo está fisicamente centralizado: essa posição precisa ser fornecida corretamente.
+3. Clique em **Calibrar K1**, aguarde a instrução, pressione somente K1 por cerca de meio segundo e solte. Repita individualmente K2, K3 e K4. L1 e as quatro direções podem ficar como **Não configurado**. A calibração individual não apaga os outros comandos.
+4. Exporte **JSON**. Abra `index.html#arcade-config` ou abra o jogo normalmente e pressione **F8**. Importe esse JSON e clique em **Aplicar no jogo**, depois **Voltar ao jogo**. Solte todas as botoeiras antes de testar. Abrir a manutenção durante a partida a coloca em pausa.
+5. Com apenas as quatro botoeiras, use teclado/mouse para navegar e P para pausar. K4 confirma a opção selecionada, pula a introdução e executa pulo/pulo duplo durante a partida. Teste K1 perto de um reciclável, K2 perto de um eletrônico e K3 com semente perto de um canteiro. Teste K2 + K4 juntos: ambos devem agir imediatamente.
+6. Para manter a configuração ao fechar o navegador ou transferir o jogo, clique em **Exportar arcade-config.js** e substitua **somente** o arquivo `arcade/arcade-config.js` pelo exportado. Não deixe o download apenas com outro nome na pasta Downloads. Recarregue o jogo; mantenha toda a pasta do projeto junta ao transferi-la.
 
-**O retorno externo permanece desativado**, inclusive após atingir a duração configurada. Não há callback de saída, navegação, fechamento de janela ou comando para o launcher. O tempo definitivo e o mecanismo serão definidos depois. O módulo ainda não foi conectado aos controles do jogo; esta etapa prepara e testa o painel no diagnóstico independente.
+A importação no jogo vale nesta sessão. Não depende de `localStorage`, de compartilhamento de origem entre arquivos nem de rede. O arquivo JS exportado é a opção portátil permanente; é carregado por uma tag de script local. JSON importado passa por validação e não é executado como código. Importe JSON apenas pelo seletor próprio; não cole JSON dentro de um script manualmente.
 
-Teste específico: `node arcade/tests/panel-input.test.cjs`. Testes simulados e no navegador verificaram calibração, comandos simultâneos imediatos e detecção temporizada sem saída externa. Os índices Windows foram informados pelo responsável; calibração e funcionamento no Linux Mint ainda exigem validação física.
+Sem perfil instalado, existe uma referência parcial K1=B0, K2=B1, K3=B2, K4=B3 **somente para um único controle com nome Generic USB Joystick ou ID contendo 0079 e 0006**. L1 e joystick nunca são presumidos. No Linux, refaça a calibração antes de usar o gabinete. Um perfil calibrado exige nome USB e quantidades de botões/eixos compatíveis; o índice de conexão pode mudar. Dois dispositivos que correspondam ao mesmo perfil suspendem a entrada até restar um, em vez de escolher arbitrariamente.
 
-## Escopo e acesso
+## Calibração completa, eixos e POV
 
-- Plataforma de destino informada: Linux Mint; controladora USB ARC-968.
-- Sinais físicos a identificar: UP, DOWN, LEFT, RIGHT, K1, K2, K3, K4 e L1.
-- K1=B0, K2=B1, K3=B2 e K4=B3 foram confirmados no Windows pelo responsável. L1 (antigo K5) permanece sem índice confirmado. O nome USB e `mapping: standard` não demonstram qual fio/botoeira corresponde a cada índice.
-- O botão branco isolado de alimentação elétrica, a integração com outros jogos e o lançamento do TechnoMonster pelo menu externo não são modificados nesta etapa.
-- A branch existente se chama **`Arcade`**, com A maiúsculo. Não foi criada uma branch paralela `arcade`, nem realizado merge com `main`.
+- **Calibrar os nove comandos** orienta K1, K2, K3, K4, L1, UP, DOWN, LEFT e RIGHT. **Pular etapa** deixa aquele comando sem vínculo. **Cancelar** preserva os vínculos já concluídos. Cada linha oferece recalibração individual e remoção.
+- Cada captura exige repouso, um sinal estável por 180 ms e retorno ao repouso por 200 ms. Pressionar vários controles não atribui arbitrariamente o primeiro sinal.
+- Se a controladora emitir representações redundantes (por exemplo botão e eixo para a mesma direção), selecione explicitamente um **Sinal a capturar**, identificado no diagnóstico. Use essa seleção para calibração individual. O modo automático exige um único sinal candidato.
+- Eixos analógicos usam o centro registrado, ativação a 0,40 e liberação a 0,18 de distância na direção calibrada, evitando oscilações. Valores nunca são truncados para [-1,1].
+- **POV / Hat** usa comparação com valores discretos, não com o sinal do eixo. Em Automático, repousos fora da faixa normal, como A9=3,285714, selecionam essa interpretação. Se o hat tiver outro neutro, escolha POV explicitamente.
+- Para hats normalizados de oito posições (-1 até 1 em passos de 2/7), a direção calibrada também aceita as duas diagonais adjacentes. Outros formatos preservam o valor exato observado; diagonais não padronizadas precisam ser validadas na bancada. Calibre as quatro direções cardinais, não as diagonais.
+- Vínculos idênticos são recusados. Trocar de dispositivo ao registrar repouso limpa o mapa anterior. Registrar novamente o repouso invalida vínculos de eixos, que precisam ser recalibrados; mantém botoeiras do mesmo dispositivo.
+- Perder foco, desconectar ou interromper a amostragem cancela a captura. Reinicie a etapa; uma leitura interrompida não conta como acionamento contínuo.
 
-## Uso sem internet
+## Funcionamento dentro do jogo
 
-1. Abra o HTML diretamente (`file://`). JavaScript clássico e CSS locais evitam dependências, imports de módulos e requisições de rede.
-2. Selecione **Controladora real**, mantenha a janela em foco, conecte a USB e acione uma botoeira ou o joystick. Clique em **Verificar agora** para repetir a leitura; esse clique não substitui a interação física que alguns navegadores exigem.
-3. Confira identificação, índice de conexão, quantidade de botões/eixos, mapeamento e estado de cada sinal. Uma lista vazia significa que o navegador não expôs controles; não prova que a USB está desconectada.
-4. Anote os índices observados para cada controle físico, inclusive seus valores de repouso. Teste diagonais e combinações de botões. Os destaques mostram sinais simultâneos no mesmo controle e entre controles distintos.
-5. Exporte o JSON ou copie o relatório. Se a cópia automática for bloqueada, o texto fica selecionado para **Ctrl+C**. Os dados não são enviados nem persistidos automaticamente; exporte antes de fechar.
+`game-input.js` lê a Gamepad API por frame e chama a mesma função `handleGameKey` usada pelo teclado. Não duplica coleta, pontuação, plantio ou física. K4 confirma nos menus e pula durante a partida; L1 pausa/retoma na partida e confirma nas outras interfaces. O joystick opera convite inicial, menu, teclado de nickname, painéis, pausa, ecoponto, Game Over e conclusão do tutorial.
 
-## Leitura e simulação
+Cada comando age na transição solto → pressionado. Manter uma botoeira não gera pulos nem confirmações repetidas, como o teclado original, que ignora repetição. Direções opostas simultâneas se neutralizam. Pressionamentos de ações diferentes podem acontecer no mesmo frame.
 
-A leitura real usa `navigator.getGamepads()` a cada frame e reage aos eventos nativos de conexão/desconexão. A interface atualiza aproximadamente a cada 50 ms. Todas as posições retornadas são inspecionadas, inclusive índices não contíguos; `id`, contagens e `mapping` são exibidos sem interpretação da ARC-968.
+Conexão, reconexão, troca de tela/etapa, abertura da calibração, foco, visibilidade e intervalos de amostragem maiores que 250 ms reiniciam a entrada. É necessário soltar os comandos configurados por 150 ms antes de rearmar. Se uma ação muda o contexto, outros comandos do mesmo frame não atravessam para a tela seguinte. Nenhum evento de teclado artificial é disparado no DOM: teclado e mouse originais permanecem independentes.
 
-O simulador oferece dois controles artificiais, nos índices 0 e 3, botões que alternam entre pressionado e solto e sliders para os eixos. Permite simular conexão, desconexão, diagonais e combinações. **Esses layouts são exemplos, não o layout da ARC-968.** O simulador não sobrescreve a API do navegador. Ao trocar de origem, a outra deixa de ser amostrada. Eventos, notas e relatórios são separados e identificados como `real` ou `simulation`.
+A música continua no sistema existente. A chamada de reprodução pode ser recusada pela política de autoplay do navegador; a integração não desativa essas políticas. Verifique o áudio no navegador e launcher finais. O polling não garante a captura de pulsos inteiramente entre dois frames, e o jogo exige janela visível e com foco.
 
-O relatório inclui ambiente, estado atual, dispositivos já observados, botões acionados, mínimos/máximos dos eixos, combinações, eventos e origem dos dados. O histórico retém 1.000 eventos por origem, com contador de descarte; a tabela mostra os últimos 120. Até 100 combinações distintas por dispositivo são resumidas. Trocas de origem e de foco ficam registradas. Os horários são ISO 8601 em UTC.
+## Combinação de retorno
 
-Botões são considerados pressionados pelo campo `pressed` fornecido pela API; `value` e `touched` também são exibidos. Eixos são apresentados sem arredondamento no JSON. A atividade visual usa limiar de 0,20 e retorno ao neutro em 0,15 para reduzir oscilação do log. Não é calibração física: hats/encoders podem ter outro valor neutro. Os valores brutos permanecem disponíveis.
+K2 + K4 tem detector de retenção com tempo configurável e disparo único até liberar/rearmar. A duração padrão continua **indefinida** (`null`). O campo de manutenção permite testar entre 0,1 e 60 segundos.
 
-Não há como assegurar a captura de pulsos que ocorram inteiramente entre amostras. Abas ocultas suspendem a leitura; perda de foco também pode afetar a exposição pelo navegador. Os estados podem ficar desatualizados durante suspensão/erro; o relatório inclui a data da última amostra. Mudanças durante um intervalo não observado não podem ser reconstruídas.
+**Retorno externo DESATIVADO em todos os casos.** O estado `ArcadeGame.lastState.combo` informa a detecção com `externalReturnEnabled: false`. Nenhuma navegação, callback de saída, fechamento de janela ou comando de launcher foi instalado. As ações de armazenar e pular continuam imediatas, inclusive na combinação breve. Falta definir a duração definitiva e o mecanismo externo.
 
-## Compatibilidade de `file://`
+## Diagnóstico preservado
 
-A especificação de [contextos seguros do W3C](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy) considera `file` potencialmente confiável, mas permite políticas mais restritivas do navegador. A [Gamepad API do W3C](https://www.w3.org/TR/gamepad/) exige contexto seguro e pode ocultar dispositivos até uma interação no controle. Uma política de permissões também pode bloquear a leitura, especialmente se a página estiver embutida por um launcher.
+Abra `arcade/gamepad-diagnostic.html`. A leitura real e o laboratório simulado continuam separados, com estados brutos, identificação, botões/eixos, simultaneidade, eventos, cópia e exportação JSON. O simulador não sobrescreve a API real. Não aciona o jogo.
 
-A página informa `isSecureContext`, disponibilidade da API, política `gamepad` quando acessível, foco, visibilidade e erros. `file://` não é uma garantia universal de funcionamento da ARC-968.
+Valores de eixo fora da faixa normal são tratados como sentinelas de repouso POV, incluindo A9=3,285714. **Registrar repouso dos eixos** permite fornecer outros centros; solte tudo e centralize antes de usar. Os valores brutos e os neutros observados continuam no relatório. O destaque usa distância ao repouso (ativação 0,20, retorno 0,15). Um hat pode aparecer com sinal negativo para várias posições no diagnóstico bruto: a calibração funcional distingue seus valores exatos.
 
-Se a abertura direta for bloqueada, uma alternativa é um servidor **local**: em uma máquina que já tenha Python 3, executar `python3 -m http.server 8000 --bind 127.0.0.1` na raiz do repositório e abrir `http://localhost:8000/arcade/gamepad-diagnostic.html`. Isso não exige internet nem disponibiliza o servidor na rede. É alternativa de diagnóstico; não altera o plano de abrir o jogo pelo menu externo. Python não é necessário para o uso direto por arquivo.
+O relatório bruto não é um perfil de jogo: para gerar o perfil, use **Calibração guiada para o jogo**. O formulário antigo de índices no diagnóstico é apenas um teste simples por botoeiras; o novo calibrador suporta também eixos/POV.
 
-## Testes executados em 30/11/2026
+O log retém 1.000 eventos por origem, mostra 120 e registra descarte. Combinações são limitadas a 100 por dispositivo. Exportação por Blob, cópia pela Clipboard API e seleção manual caso a cópia seja bloqueada. Não há envio de dados nem persistência automática.
 
-- Testes de lógica com Node.js: índices não contíguos, layouts arbitrários, snapshots independentes dos objetos de entrada, conexão/desconexão/reconexão, substituição no mesmo índice, pressionamento/liberação, eixos, histerese, simultaneidade, separação de origens, exportação e retenção limitada.
-- Teste de navegador em **Windows, Microsoft Edge 158.0.4370.45, headless**, com rede desativada e abertura direta via `file://`.
-- Nesse ambiente, `isSecureContext` retornou `true`, `navigator.getGamepads` estava disponível e nenhum controle físico foi detectado.
-- Verificados: simulação interativa, dois controles, exportação JSON, fallback manual de cópia, API ausente/bloqueada, identificação exibida como texto seguro e layout em 1280×900 e 390×844.
-- Eventos do adaptador real foram exercitados por **injeção de dados de teste no navegador**, não por hardware. Nenhum relatório de teste simulado valida a ARC-968.
-- Os testes conferem ausência de requisições HTTP/HTTPS e de erros JavaScript.
+## Arquivos
 
-### Reexecutar os testes
+| Arquivo | Responsabilidade |
+|---|---|
+| `input-core.js` | Perfis, validação, leitura lógica, captura guiada e proteção de estados |
+| `game-input.js` | Adaptador do painel para as ações existentes do jogo |
+| `arcade-config.js` | Perfil portátil opcional carregado localmente |
+| `calibration.html`, `calibration-ui.js`, `calibration.css` | Manutenção offline independente e diálogo F8 no jogo |
+| `gamepad-diagnostic*` | Diagnóstico bruto, agora com tratamento de repouso |
+| `panel-input.js` | Detector simples anterior, preservado para o diagnóstico |
+| `tests/` | Testes automatizados sem equipamento físico |
+
+Fora de `arcade/`, somente `index.html` (carregamento local) e `js/controls.js` (handler compartilhado e bloqueio durante manutenção) são alterados. Arte, textos/ilustrações do tutorial, regras, física, dificuldade e pontuação não foram reformulados.
+
+## Validação — 01/12/2026
+
+**Automatizada, com entradas simuladas:**
+
+- Lógica: calibração completa/parcial, round-trip JSON, validação, botões, eixos, hats/diagonais, neutro A9, histerese, sinais simultâneos, duração/disparo único, foco, desconexão e transições.
+- Navegador: Microsoft Edge 158.0.4370.45, Windows, headless, rede bloqueada, abertura `file://`. Calibração parcial pelo formulário, exportação/importação dentro do jogo, introdução/convite sem comando residual, navegação/nickname/start, pulo duplo, coleta/armazenamento/plantio, pausa/retomada, reconexão/foco, teclado/mouse, Game Over/ecoponto/conclusão do tutorial, créditos e manutenção em 390×844.
+- Diagnóstico: simulação, API ausente/bloqueada, hotplug injetado, múltiplos dispositivos, JSON, cópia e fallback, layout e separação de origem. Nenhum erro JavaScript nem solicitação HTTP/HTTPS nos testes de navegador.
+- Regressão do tutorial existente: rota completa em 1280×720, 390×844, 844×390 e 1920×1080; convite, pausa, repetição, mar tóxico e circuito.
+
+**Ainda físico:** testar esta implementação com as quatro botoeiras; calibrar L1 e joystick no gabinete; verificar diagonais e sinais redundantes, latência, pulsos curtos, áudio, foco, desconexão/reconexão e abertura pelo launcher no Linux Mint. Os nove sinais relatados anteriormente como funcionais no Windows não substituem esses testes de integração.
+
+### Reexecutar
 
 Na raiz do repositório:
 
 ```sh
+node arcade/tests/input-core.test.cjs
+node arcade/tests/panel-input.test.cjs
 node arcade/tests/gamepad-diagnostic.test.cjs
-```
-
-O teste de navegador exige Playwright e um navegador já disponíveis na máquina de desenvolvimento; essas dependências não acompanham nem são necessárias no fliperama:
-
-```sh
+node scripts/test-tutorial.cjs
+node arcade/tests/game-input.browser.cjs
 node arcade/tests/gamepad-diagnostic.browser.cjs
 ```
 
-Opcionalmente, `PLAYWRIGHT_MODULE` aponta para o pacote Playwright instalado, `TEST_BROWSER_CHANNEL` seleciona um canal (por exemplo `msedge`) e `DIAGNOSTIC_SCREENSHOTS` define uma pasta para capturas. Sem este último, o teste não grava imagens no projeto. A versão padrão usa Chromium disponibilizado ao Playwright.
+Os dois últimos exigem Playwright e um navegador já instalados **na máquina de desenvolvimento**, não no fliperama. `PLAYWRIGHT_MODULE` pode indicar o pacote local e `TEST_BROWSER_CHANNEL` pode selecionar `msedge`. O aplicativo não possui dependências externas de execução.
 
-## Validação física pendente
+## Limitações de file://
 
-- Linux Mint, navegador/versão e modo de execução usados no gabinete.
-- Exposição da ARC-968 pela Gamepad API, identificação e layout efetivos. Se aparecer apenas como teclado, essa API não fornece diagnóstico de suas teclas; será necessário avaliar outra etapa de integração.
-- Correspondência de cada direção e K1–K4/L1, diagonais, repouso dos eixos e eventuais hats.
-- Combinações simultâneas, ghosting, latência percebida e consistência após reconectar/reiniciar.
-- Abertura direta pelo menu externo, foco da janela, permissões, cópia/exportação e funcionamento totalmente offline na máquina final.
+A [Gamepad API](https://www.w3.org/TR/gamepad/) exige contexto seguro e pode ocultar dispositivos até uma interação física. O [W3C](https://www.w3.org/TR/secure-contexts/#is-origin-trustworthy) trata `file` como potencialmente confiável, mas admite políticas mais restritivas. O diagnóstico informa disponibilidade, foco, visibilidade e erros. Os testes em Edge/Windows e o relato físico confirmam esse ambiente, não todos os navegadores Linux.
 
-As ações lógicas do painel estão definidas no diagnóstico, mas ainda não foram conectadas aos controles do jogo. Mecânicas, controles, menus, tutorial e arte do jogo permanecem intactos.
+Se o navegador final bloquear a API, será necessário ajustar o ambiente de execução; a configuração importada não contorna bloqueios do navegador. Um servidor em localhost é uma alternativa de diagnóstico sem internet, mas não é requisito nem foi acrescentado ao launcher.

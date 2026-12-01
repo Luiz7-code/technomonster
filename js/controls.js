@@ -13,7 +13,8 @@ function handleVirtualKeyPress(char) {
   }
 }
 
-window.addEventListener('keydown', (e) => {
+function handleGameKey(e) {
+  if (window.ArcadeSetup?.isOpen) return;
   if (e.repeat) return;
   if (gameState === 'INTRO') {
     e.preventDefault();
@@ -202,7 +203,8 @@ window.addEventListener('keydown', (e) => {
     resetGame();
     beginFirstRun();
   }
-});
+}
+window.addEventListener('keydown', handleGameKey);
 
 // INTERAÇÃO VIA CLIQUE DE MOUSE / TOQUE
 window.addEventListener('load', () => {
@@ -210,6 +212,7 @@ window.addEventListener('load', () => {
   if (!gameCanvas) return;
 
   gameCanvas.addEventListener('click', (e) => {
+    if (window.ArcadeSetup?.isOpen) return;
     if (gameState === 'INTRO') { if (!introSoundClick(e)) finishIntro(); return; }
     if (titlePointer(e, true)) return;
     const rect = gameCanvas.getBoundingClientRect();

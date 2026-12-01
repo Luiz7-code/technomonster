@@ -10,7 +10,7 @@
   class Tracker {
     constructor(source,{limit=1000,clock=()=>new Date().toISOString()}={}) {
       if(!['real','simulation'].includes(source))throw Error('Origem inválida');
-      this.source=source;this.limit=limit;this.clock=clock;this.startedAt=clock();this.current=new Map();this.seen=new Map();this.events=[];this.dropped=0;this.sequence=0;this.revision=0;this.samples=0;this.lastSampleAt=null;this.crossDeviceSignals='';
+      this.source=source;this.limit=limit;this.clock=clock;this.startedAt=clock();this.current=new Map();this.seen=new Map();this.events=[];this.dropped=0;this.sequence=0;this.revision=0;this.samples=0;this.lastSampleAt=null;this.crossDeviceSignals='';this.neutrals=new Map();
     }
     log(type,index,details={}) {
       this.events.push({sequence:++this.sequence,at:this.clock(),source:this.source,index,type,details:copy(details)});
@@ -19,6 +19,16 @@
     clearEvents(){this.events=[];this.dropped=0;this.log('log-cleared',null);}
     identity(p){return JSON.stringify([p.index,p.id,p.mapping,p.buttons.length,p.axes.length]);}
     axisState(value,previous=0){const magnitude=Math.abs(value);return magnitude>=.2?Math.sign(value):magnitude<=.15?0:previous;}
+    recordNeutral() {
+      for(const state of this.current.values()) {
+        if(state.pad.buttons.some(b=>b.pressed))throw Error('Solte as botoeiras antes de registrar o repouso.');
+      }
+      for(const state of this.current.values()) {
+        this.neutrals.set(this.identity(state.pad),[...state.pad.axes]);
+        state.axisStates.fill(0);
+        this.log('neutral-recorded',state.pad.index,{axes:state.pad.axes});
+      }
+    }
     disconnect(state,reason) {
       state.pad.buttons.forEach((b,i)=>{if(b.pressed)this.log('button-up',state.pad.index,{button:i,value:0,reason});});
       state.axisStates.forEach((a,i)=>{if(a)this.log('axis-neutral',state.pad.index,{axis:i,reason});});
@@ -35,6 +45,8 @@
           state={pad:{...pad,buttons:pad.buttons.map(()=>({pressed:false,touched:false,value:0}))},axisStates:pad.axes.map(()=>0),combination:''};
           this.log('connected',index,{id:pad.id,mapping:pad.mapping,buttons:pad.buttons.length,axes:pad.axes.length});
         }
+        if(!this.neutrals.has(identity))this.neutrals.set(identity,pad.axes.map(v=>Math.abs(v)>1.05?v:0));
+        const neutral=this.neutrals.get(identity);
         let stats=this.seen.get(identity);
         if(!stats){stats={index,id:pad.id,mapping:pad.mapping,buttonCount:pad.buttons.length,axisCount:pad.axes.length,firstSeenAt:this.clock(),lastSeenAt:null,pressedButtons:[],axisRanges:pad.axes.map(v=>({min:v,max:v})),maxSimultaneous:0,combinations:[]};this.seen.set(identity,stats);}
         stats.lastSeenAt=this.clock();
@@ -43,7 +55,9 @@
           if(b.pressed&&!stats.pressedButtons.includes(i))stats.pressedButtons.push(i);
         });
         pad.axes.forEach((v,i)=>{
-          const active=this.axisState(v,state.axisStates[i]);
+          // A value outside the normal axis range is a neutral POV sentinel, not a held direction.
+          if(Math.abs(v)>1.05)neutral[i]=v;
+          const active=this.axisState(v-neutral[i],state.axisStates[i]);
           if(active!==state.axisStates[i])this.log(active?'axis-active':'axis-neutral',index,{axis:i,value:v,direction:active});
           state.axisStates[i]=active;stats.axisRanges[i].min=Math.min(stats.axisRanges[i].min,v);stats.axisRanges[i].max=Math.max(stats.axisRanges[i].max,v);
         });
@@ -65,7 +79,7 @@
     report(environment={},notes='') {
       return copy({schemaVersion:1,source:this.source,simulated:this.source==='simulation',startedAt:this.startedAt,exportedAt:this.clock(),environment,
         validation:'Compatibilidade com ARC-968/Linux Mint ainda requer validação física.',sampling:{samples:this.samples,lastSampleAt:this.lastSampleAt,axisActivation:.2,axisNeutral:.15,limitations:'Amostragem por frame; pode perder pulsos entre amostras ou em segundo plano. Até 100 combinações distintas por dispositivo.'},
-        notes,crossDeviceSignals:this.crossDeviceSignals,devices:Array.from(this.current.values(),s=>s.pad),observedDevices:Array.from(this.seen.values()),eventRetention:{limit:this.limit,retained:this.events.length,dropped:this.dropped},events:this.events});
+        notes,axisNeutrals:Array.from(this.neutrals,([identity,axes])=>({identity,axes})),crossDeviceSignals:this.crossDeviceSignals,devices:Array.from(this.current.values(),s=>s.pad),observedDevices:Array.from(this.seen.values()),eventRetention:{limit:this.limit,retained:this.events.length,dropped:this.dropped},events:this.events});
     }
   }
   function simulatedPad(index=0,buttons=12,axes=4){return {index,id:`SIMULADO • Controle ${index}`,mapping:'',connected:true,timestamp:0,buttons:Array.from({length:buttons},()=>({pressed:false,touched:false,value:0})),axes:Array(axes).fill(0)};}
