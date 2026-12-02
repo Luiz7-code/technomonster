@@ -146,6 +146,8 @@ let gameOverScore = 0;
 let gameOverPersonalBest = null;
 let gameOverNewRecord = false;
 let gameOverRunId = null;
+let gameOverScoresReady = true;
+let gameOverRecordsError = '';
 
 let groundSegments = [];
 let nextSeaDistance = 350;
@@ -198,6 +200,8 @@ function resetGame() {
   gameOverPersonalBest = null;
   gameOverNewRecord = false;
   gameOverRunId = null;
+  gameOverScoresReady = true;
+  gameOverRecordsError = '';
   gameOverOption = 0;
   pauseOption = 0;
   ecopontoOption = 0;
@@ -259,11 +263,14 @@ function triggerGameOver() {
   if (!scoreSaved) {
     const name = playerName || "JOGADOR";
     gameOverScore = scoreBase + Math.floor(distance);
-    const personalScores = getScores().filter(entry => entry.name === name).map(entry => entry.score);
+    gameOverScoresReady = false;
+    gameOverRecordsError = '';
+    const recordsReady = ScoreStorage.status().ready;
+    const personalScores = recordsReady ? getScores().filter(entry => entry.name === name).map(entry => entry.score) : [];
     const previousBest = personalScores.length ? Math.max(...personalScores) : null;
     gameOverPersonalBest = previousBest === null ? gameOverScore : Math.max(previousBest, gameOverScore);
     gameOverNewRecord = previousBest === null || gameOverScore > previousBest;
-    if (!ScoreStorage.status().ready) {
+    if (!recordsReady) {
       gameOverPersonalBest = gameOverScore;
       gameOverNewRecord = false;
     }
@@ -277,6 +284,10 @@ function triggerGameOver() {
       const bestBeforeRun = previousScores.length ? Math.max(...previousScores) : null;
       gameOverPersonalBest = bestBeforeRun === null ? finalScore : Math.max(bestBeforeRun, finalScore);
       gameOverNewRecord = bestBeforeRun === null || finalScore > bestBeforeRun;
+    }).catch(error => {
+      if (gameOverRunId === savedRunId) gameOverRecordsError = error.message;
+    }).finally(() => {
+      if (gameOverRunId === savedRunId) gameOverScoresReady = true;
     });
   }
   gameOverOption = 0;

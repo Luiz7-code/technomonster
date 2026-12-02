@@ -91,10 +91,18 @@ function drawGameOverTrophy(x,y,color,scale) {
   ctx.restore();
 }
 function drawGameOverHighScores(layout,scale) {
+  if(!gameOverScoresReady) {
+    typeText('SINCRONIZANDO RECORDES...',layout.contentX+layout.contentW/2,layout.rowsY,{role:'label',size:13*scale,color:'#d0d9c6',align:'center',maxWidth:layout.contentW});
+    return;
+  }
+  const storage=ScoreStorage.status();
+  const warning=gameOverRecordsError||storage.error||
+    (!storage.available&&storage.pending?'Gravação permanente pendente; exibindo dados locais.':'');
+  if(warning)typeText(warning,layout.contentX+layout.contentW/2,layout.rowsY,{role:'small',size:10*scale,color:'#e6c998',align:'center',maxWidth:layout.contentW});
   const scores=getScores().slice(0,5),x=layout.contentX,w=layout.contentW;
   const medals=['#efc85e','#cdd6df','#c88a5b'];
   scores.forEach((entry,index)=>{
-    const y=layout.rowsY+index*layout.rowStep,rankWidth=34*scale;
+    const y=layout.rowsY+(warning?layout.rowStep:0)+index*layout.rowStep,rankWidth=34*scale;
     const medal=index<3;
     if(medal)drawGameOverTrophy(x+10*scale,y-5*scale,medals[index],scale);
     else typeText(String(index+1),x+10*scale,y,{role:'label',size:13*scale,color:'#d0d9c6',align:'center'});
@@ -171,7 +179,7 @@ function drawGameOverScreen() {
   typeText(formattedScore,center,layout.scoreY,{role:'display',size:(layout.portrait?68:86)*scale,color:'#fff0c9',align:'center',maxWidth:layout.contentW-12,minSize:26});
   typeText('PONTOS',center,layout.scoreY+19*scale,{role:'label',size:12*scale,color:'#e4ddc4',align:'center'});
   const record=gameOverPersonalBest===null?'':`${gameOverNewRecord?'NOVO RECORDE PESSOAL':'RECORDE PESSOAL'} · ${new Intl.NumberFormat('pt-BR').format(gameOverPersonalBest)} PTS`;
-  if(record)typeText(record,center,layout.recordY,{role:'label',size:(gameOverNewRecord?14:13)*scale,color:gameOverNewRecord?'#f0d496':'#d0d9c6',align:'center',maxWidth:layout.contentW,minSize:11});
+  if(record&&gameOverScoresReady)typeText(record,center,layout.recordY,{role:'label',size:(gameOverNewRecord?14:13)*scale,color:gameOverNewRecord?'#f0d496':'#d0d9c6',align:'center',maxWidth:layout.contentW,minSize:11});
   typeText('MELHORES CORRIDAS',center,layout.leaderboardY,{role:'label',size:13*scale,color:'#b8d69c',align:'center'});
   drawGameOverHighScores(layout,scale);
   const labels=['Jogar novamente','Voltar ao menu'];

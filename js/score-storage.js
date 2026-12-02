@@ -27,6 +27,7 @@
   let ready = false;
   let initialization;
   let flushJob = null;
+  let refreshJob = null;
 
   function cleanEntry(value, requireRunId) {
     if (!value || typeof value !== 'object' || Array.isArray(value) ||
@@ -455,8 +456,10 @@
       error: lastError
     };
   }
-  async function refresh() {
+  async function refreshStorage() {
+    const initializationPending = !ready;
     await init();
+    if (initializationPending) return status();
     if (!helperToken) await discoverHelper();
     if (helperToken) {
       try { mergeScores(await readHelperScores()); available = true; fileExists = true; clearTransientError(); }
@@ -488,13 +491,19 @@
     return status();
   }
 
+  function refresh() {
+    if (refreshJob) return refreshJob;
+    refreshJob = refreshStorage().finally(() => { refreshJob = null; });
+    return refreshJob;
+  }
+
   root.ScoreStorage = { init, record, getScores, status, refresh, authorizeDirectory };
   void init();
   root.setInterval(() => {
-    if (pending.length || !available) void refresh();
+    if (ready && (pending.length || !available)) void refresh();
   }, 5000);
-  root.addEventListener('online', () => { if (pending.length || !available) void refresh(); });
+  root.addEventListener('online', () => { if (ready && (pending.length || !available)) void refresh(); });
   root.document.addEventListener('visibilitychange', () => {
-    if (!root.document.hidden && (pending.length || !available)) void refresh();
+    if (ready && !root.document.hidden && (pending.length || !available)) void refresh();
   });
 })(window);

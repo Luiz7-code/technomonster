@@ -4,7 +4,7 @@ const TITLE_OPTIONS = [
   ['RECORDES', 'RECORDS'], ['CRÉDITOS', 'CREDITS']
 ];
 const TITLE_STATES = ['MENU', 'TUTORIAL', 'CONTROLS', 'RECORDS', 'CREDITS'];
-const titleUI = { pending: null, start: 0, hover: -1, focus: [0,0,0,0,0], last: 0, panelOption: 0 };
+const titleUI = { pending: null, start: 0, hover: -1, focus: [0,0,0,0,0], last: 0, panelOption: 0, recordsSyncing: false, recordsSyncError: '' };
 function titlePanelActions() {
   if (gameState==='CONTROLS') return [['GUIA','TUTORIAL'],['VOLTAR','MENU']];
   if (gameState==='TUTORIAL') return [['PRATICAR','GUIDED_RUN'],['VOLTAR','MENU']];
@@ -30,6 +30,17 @@ function titleActivate(index) {
   const target=gameState==='MENU'?TITLE_OPTIONS[index][1]:titlePanelActions()[index][1];
   titleUI.pending=target;
   titleUI.start=performance.now();
+  if(target==='RECORDS') {
+    titleUI.recordsSyncing=true;
+    titleUI.recordsSyncError='';
+    void (async()=>{
+      try { await ScoreStorage.refresh(); }
+      catch(error) { titleUI.recordsSyncError=error.message; }
+      finally {
+        if(titleUI.pending===target) titleUI.recordsSyncing=false;
+      }
+    })();
+  }
 }
 function titleKey(e) {
   if(tutorialPromptKey(e)) return true;
@@ -190,7 +201,12 @@ function titlePanel(l) {
     rows.forEach(([key,action],i)=>{arcadeHint(x+24,y+i*66,w-48,[key],action,54,key==='K4');});
     typeText('Pulo duplo: solte e aperte de novo. Reinicie nas opções de pausa.',x+24,y+414,{size:14,maxWidth:w-48});
   } else if(gameState==='RECORDS') {
-    y=typeParagraph('AS MELHORES CORRIDAS DESTE NAVEGADOR',x+28,y,w-56,{role:'label',size:14,color:'#a8df9b'})+24;
+    y=typeParagraph('AS MELHORES CORRIDAS',x+28,y,w-56,{role:'label',size:14,color:'#a8df9b'})+24;
+    const storage=ScoreStorage.status();
+    const warning=titleUI.recordsSyncError||storage.error||
+      (!storage.available?'Arquivo permanente indisponível; mostrando os dados locais.':
+        storage.pending?'Há pontuações aguardando gravação permanente.':'');
+    if(warning)y=typeParagraph(warning,x+28,y,w-56,{role:'small',size:13,color:'#e6c998'})+12;
     let scores=[];try{scores=getScores();if(!Array.isArray(scores))scores=[];}catch{}
     if(!scores.length) titleWrap('A cidade está esperando seu primeiro recorde. Termine uma corrida para entrar no ranking.',x+32,y,w-64,20);
     scores.slice(0,5).forEach((s,i)=>{
@@ -227,10 +243,15 @@ function drawTitleScreen(menuPreview=false) {
   } else titlePanel(l);
   if(titleUI.pending!==null) {
     const progress=Math.min(1,(now-titleUI.start)/220);
-    ctx.fillStyle=`rgba(14,29,37,${progress*.8})`;ctx.fillRect(0,0,l.w,l.h);
+    const waitingForRecords=titleUI.pending==='RECORDS'&&titleUI.recordsSyncing;
+    ctx.fillStyle=`rgba(14,29,37,${waitingForRecords?Math.max(.97,progress*.8):progress*.8})`;ctx.fillRect(0,0,l.w,l.h);
     if(progress===1){
-      const target=titleUI.pending;titleUI.pending=null;titleUI.hover=-1;titleUI.panelOption=0;canvas.style.cursor='default';
-      if(target==='GUIDED_RUN') startTutorial();else gameState=target;
+      if(waitingForRecords) {
+        typeText('SINCRONIZANDO RECORDES...',l.w/2,l.h/2,{role:'label',size:18,color:'#e9e6ca',align:'center',maxWidth:l.w-80});
+      } else {
+        const target=titleUI.pending;titleUI.pending=null;titleUI.hover=-1;titleUI.panelOption=0;canvas.style.cursor='default';
+        if(target==='GUIDED_RUN') startTutorial();else gameState=target;
+      }
     }
   }
   ctx.restore();

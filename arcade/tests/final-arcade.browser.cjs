@@ -27,6 +27,89 @@ const root=path.resolve(__dirname,'../..'),url=pathToFileURL(path.join(root,'ind
   }finally{fs.rmSync(folder,{recursive:true,force:true});}
   reopened.on('pageerror',e=>errors.push(e.message));await reopened.locator('#arcade-close').click();
   await reopened.evaluate(()=>{tutorialChoice.answered=true;window.texts=new Set();const original=typeText;typeText=function(text,...args){texts.add(String(text));return original(text,...args);};});
+  const initializationPage=await context.newPage();
+  await initializationPage.addInitScript(()=>{
+    const originalOpen=IDBFactory.prototype.open;
+    IDBFactory.prototype.open=function(...args){
+      const request=originalOpen.apply(this,args);let onSuccess;
+      window.scoreInitializationRequest=request;
+      Object.defineProperty(request,'onsuccess',{
+        configurable:true,
+        get(){return onSuccess;},
+        set(handler){
+          onSuccess=handler;
+          window.releaseScoreInitialization=()=>{if(onSuccess)onSuccess.call(request,{target:request});};
+        }
+      });
+      return request;
+    };
+  });
+  await initializationPage.goto(url+'#arcade-config');await initializationPage.locator('#arcade-close').click();
+  await initializationPage.evaluate(()=>{
+    window.initializationQueries=[];
+    const original=ScoreStorage.getScores;
+    ScoreStorage.getScores=()=>{initializationQueries.push(ScoreStorage.status().ready);return original();};
+    tutorialChoice.answered=true;gameState='MENU';titleUI.pending=null;menuOption=3;titleActivate(3);
+  });
+  await initializationPage.waitForFunction(()=>window.scoreInitializationRequest&&window.scoreInitializationRequest.readyState==='done');
+  await initializationPage.waitForTimeout(320);
+  const initializationWaiting=await initializationPage.evaluate(()=>({
+    state:gameState,ready:ScoreStorage.status().ready,queries:[...initializationQueries]
+  }));
+  assert.equal(initializationWaiting.state,'MENU','RECORDS remains hidden during ScoreStorage initialization');
+  assert.equal(initializationWaiting.ready,false,'The test holds ScoreStorage initialization pending');
+  assert.deepEqual(initializationWaiting.queries,[],'No cached ranking is queried before initialization completes');
+  await initializationPage.evaluate(()=>releaseScoreInitialization());
+  await initializationPage.waitForFunction(()=>ScoreStorage.status().ready&&gameState==='RECORDS'&&initializationQueries.length>0);
+  const initializationAfter=await initializationPage.evaluate(()=>initializationQueries);
+  assert.ok(initializationAfter.every(ready=>ready),'RECORDS only queries scores after initialization');
+  await initializationPage.close();
+  await reopened.evaluate(()=>ScoreStorage.init());
+  const singleFlight=await reopened.evaluate(()=>{const first=ScoreStorage.refresh(),second=ScoreStorage.refresh();return first===second;});
+  assert.equal(singleFlight,true,'Concurrent refresh requests share one synchronization');
+  await reopened.evaluate(()=>{
+    window.recordsSyncReleased=false;window.recordsQueries=[];
+    window.originalScoreRefresh=ScoreStorage.refresh;window.originalGetScores=ScoreStorage.getScores;
+    ScoreStorage.refresh=()=>new Promise(resolve=>{window.finishRecordsSync=()=>{window.recordsSyncReleased=true;resolve(ScoreStorage.status());};});
+    ScoreStorage.getScores=()=>{const name=recordsSyncReleased?'AUTORITATIVO':'DESATUALIZADO';recordsQueries.push(name);return [{name:gameState==='GAMEOVER'?'TESTE':name,score:recordsSyncReleased?900:1}];};
+    gameState='MENU';titleUI.pending=null;titleUI.recordsSyncing=false;menuOption=3;titleActivate(3);
+  });
+  await reopened.waitForTimeout(320);
+  const recordsWaiting=await reopened.evaluate(()=>({state:gameState,queries:[...recordsQueries],syncing:titleUI.recordsSyncing}));
+  assert.equal(recordsWaiting.state,'MENU','RECORDS remains hidden until storage sync completes');
+  assert.deepEqual(recordsWaiting.queries,[],'No cached ranking is queried while sync is pending');
+  await reopened.evaluate(()=>finishRecordsSync());
+  await reopened.waitForFunction(()=>gameState==='RECORDS'&&recordsQueries.length>0);
+  const recordsAfterSync=await reopened.evaluate(()=>({state:gameState,queries:[...recordsQueries]}));
+  assert.ok(recordsAfterSync.queries.every(name=>name==='AUTORITATIVO'),'RECORDS only renders the synchronized ranking');
+  await reopened.evaluate(()=>{
+    ScoreStorage.getScores=window.originalGetScores;
+    ScoreStorage.refresh=window.originalScoreRefresh;
+    window.recordsSyncReleased=false;window.recordsQueries=[];
+    window.originalScoreStatus=ScoreStorage.status;
+    ScoreStorage.status=()=>({...window.originalScoreStatus(),ready:false});
+    ScoreStorage.refresh=()=>new Promise(resolve=>{window.finishGameOverSync=()=>{window.recordsSyncReleased=true;resolve(window.originalScoreStatus());};});
+    ScoreStorage.getScores=()=>{const name=recordsSyncReleased?'AUTORITATIVO':'DESATUALIZADO';recordsQueries.push(name);return [{name:gameState==='GAMEOVER'?'TESTE':name,score:recordsSyncReleased?900:1}];};
+    gameState='PLAYING';tutorial.active=false;scoreSaved=false;playerName='TESTE';scoreBase=100;distance=0;triggerGameOver();
+  });
+  await reopened.waitForTimeout(100);
+  const gameOverWaiting=await reopened.evaluate(()=>({ready:gameOverScoresReady,queries:[...recordsQueries]}));
+  assert.equal(gameOverWaiting.ready,false,'Game Over holds its record list until synchronization completes');
+  assert.deepEqual(gameOverWaiting.queries,[],'Game Over does not read the stale ranking while pending');
+  await reopened.evaluate(()=>finishGameOverSync());
+  await reopened.waitForFunction(()=>gameOverScoresReady&&recordsQueries.length>0);
+  const gameOverAfterSync=await reopened.evaluate(()=>({
+    queries:[...recordsQueries],best:gameOverPersonalBest,isNewRecord:gameOverNewRecord
+  }));
+  assert.ok(gameOverAfterSync.queries.every(name=>name==='AUTORITATIVO'),'Game Over only renders the synchronized ranking');
+  assert.equal(gameOverAfterSync.best,900,'Game Over personal best uses the synchronized prior score');
+  assert.equal(gameOverAfterSync.isNewRecord,false,'Game Over does not announce a record against stale scores');
+  await reopened.evaluate(()=>{
+    ScoreStorage.getScores=window.originalGetScores;
+    ScoreStorage.refresh=window.originalScoreRefresh;
+    ScoreStorage.status=window.originalScoreStatus;
+    gameState='MENU';titleUI.pending=null;titleUI.recordsSyncing=false;titleUI.recordsSyncError='';
+  });
   const shots=process.env.ARCADE_SCREENSHOTS;if(shots)fs.mkdirSync(shots,{recursive:true});
   for(const [width,height] of [[1280,720],[390,844],[844,390]]){
     await reopened.setViewportSize({width,height});
@@ -41,6 +124,6 @@ const root=path.resolve(__dirname,'../..'),url=pathToFileURL(path.join(root,'ind
   await reopened.evaluate(()=>{startTutorial();tutorialPrepare(3);gameState='PAUSED';pauseOption=2;handleGameKey({code:'Enter',key:'Enter',preventDefault(){}});});assert.equal(await reopened.evaluate(()=>gameState),'PLAYING');assert.equal(await reopened.evaluate(()=>tutorial.step),3);
   await reopened.evaluate(()=>{tutorial.active=false;gameState='PAUSED';pauseOption=2;scoreBase=700;handleGameKey({code:'Enter',key:'Enter',preventDefault(){}});});assert.equal(await reopened.evaluate(()=>scoreBase),0);
   assert.equal(await reopened.evaluate(()=>ArcadeGame.externalReturn.enabled),false);assert.deepEqual(errors,[]);assert.deepEqual(network,[]);
-  console.log('PASS browser storage/reopen; granted/denied/missing folder API (mock); real file profile reload; player text audit; three resolutions; pause retry/restart; external exit disabled. Physical permissions/Linux still pending.');
+  console.log('PASS browser storage/reopen; granted/denied/missing folder API (mock); real file profile reload; RECORDS waits for pending init and sync; single-flight refresh; Game Over waits for sync; player text audit; three resolutions; pause retry/restart; external exit disabled. Physical permissions/Linux still pending.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
