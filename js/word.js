@@ -123,6 +123,7 @@ let lives = 3;
 let phase = 1;
 let distance = 0;
 let scoreBase = 0;
+const CITY_TRANSFORMATION_ACTIONS_REQUIRED = 240;
 let totalCleanActions = 0;
 let baseSpeed = 5.3 * 0.85;
 let speed = baseSpeed;
@@ -141,6 +142,7 @@ let ecopontoBuilding = null;
 let spawnTimer = 0;
 let ecopontoTimer = 0;
 let scoreSaved = false;
+let runResult = null;
 
 let groundSegments = [];
 let nextSeaDistance = 350;
@@ -189,6 +191,7 @@ function resetGame() {
   spawnTimer = 0;
   ecopontoTimer = 0;
   scoreSaved = false;
+  runResult = null;
   pauseOption = 0;
   ecopontoOption = 0;
   nextSeaDistance = 350;
@@ -243,13 +246,34 @@ function showMessage(text) {
   });
 }
 
-function triggerGameOver() {
-  if (tutorial.active && gameState === 'PLAYING') { tutorialRetry('Vamos tentar de novo. No treino, suas vidas são preservadas.'); return; }
-  if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
-  if (!scoreSaved) {
-    saveScore(playerName || "JOGADOR", scoreBase + Math.floor(distance));
-    scoreSaved = true;
+function getPersonalBest(name) {
+  let personal = {};
+  try { personal = JSON.parse(localStorage.getItem('techno_monster_personal_bests') || '{}') || {}; } catch {}
+  const saved = Number.isFinite(personal[name]) ? personal[name] : 0;
+  return Math.max(saved, ...getScores().filter(entry => entry.name === name).map(entry => entry.score), 0);
+}
+
+function triggerGameOver(reason = 'lives') {
+  if (tutorial.active) {
+    if (gameState === 'PLAYING') tutorialRetry('Vamos tentar de novo. No treino, suas vidas são preservadas.');
+    return;
   }
+  if (scoreSaved || gameState === 'GAMEOVER') return;
+  if (!['lives', 'voluntary'].includes(reason) || (reason === 'lives' && lives > 0)) return;
+  const name = playerName || 'JOGADOR', score = scoreBase + Math.floor(distance);
+  const previousBest = getPersonalBest(name), personalBest = Math.max(previousBest, score);
+  runResult = Object.freeze({reason, name, score, personalBest, newRecord: score > previousBest});
+  if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
+  saveScore(name, score);
+  scoreSaved = true;
+  // Keep the original top-five ranking/key intact; retain personal records even
+  // when a player's score is no longer in that ranking.
+  let personal = {};
+  try { personal = JSON.parse(localStorage.getItem('techno_monster_personal_bests') || '{}') || {}; } catch {}
+  if (typeof personal !== 'object' || Array.isArray(personal)) personal = {};
+  Object.defineProperty(personal, name, {value:personalBest, enumerable:true, configurable:true, writable:true});
+  try { localStorage.setItem('techno_monster_personal_bests', JSON.stringify(personal)); } catch { /* The existing ranking is already saved; retain this run's record in memory. */ }
+  gameOverOption = 0;
   gameState = 'GAMEOVER';
 }
 
@@ -448,7 +472,7 @@ function continueFromEcoponto() {
 }
 
 function finishEcopontoRun() {
-  if (tutorial.active) tutorialRelease(false); else triggerGameOver();
+  if (tutorial.active) tutorialRelease(false); else triggerGameOver('voluntary');
 }
 
 function spawnElements() {

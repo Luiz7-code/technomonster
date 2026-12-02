@@ -343,7 +343,7 @@ function drawTutorialCompactHUD() {
   artRect(canvas.width-110,12,80,32,'#315b61',8);
   typeText('Ⅱ PAUSA',canvas.width-70,34,{role:'button',size:16,align:'center'});
   artRect(22,66,180,3,'#183e46',2);
-  artRect(22,66,180*Math.min(1,totalCleanActions/120),3,'#a8df9b',2);
+  artRect(22,66,180*Math.min(1,totalCleanActions/CITY_TRANSFORMATION_ACTIONS_REQUIRED),3,'#a8df9b',2);
 }
 function tutorialCameraOffset() {
   if (!tutorial.active || canvas.height>=500) { tutorial.cameraY=0;return 0; }
