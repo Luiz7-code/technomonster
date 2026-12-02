@@ -90,7 +90,7 @@ const root=path.resolve(__dirname,'../..'),url=pathToFileURL(path.join(root,'ind
     ScoreStorage.status=()=>({...window.originalScoreStatus(),ready:false});
     ScoreStorage.refresh=()=>new Promise(resolve=>{window.finishGameOverSync=()=>{window.recordsSyncReleased=true;resolve(window.originalScoreStatus());};});
     ScoreStorage.getScores=()=>{const name=recordsSyncReleased?'AUTORITATIVO':'DESATUALIZADO';recordsQueries.push(name);return [{name:gameState==='GAMEOVER'?'TESTE':name,score:recordsSyncReleased?900:1}];};
-    gameState='PLAYING';tutorial.active=false;scoreSaved=false;playerName='TESTE';scoreBase=100;distance=0;triggerGameOver();
+    gameState='PLAYING';tutorial.active=false;scoreSaved=false;playerName='TESTE';scoreBase=100;distance=0;lives=0;triggerGameOver();
   });
   await reopened.waitForTimeout(100);
   const gameOverWaiting=await reopened.evaluate(()=>({ready:gameOverScoresReady,queries:[...recordsQueries]}));

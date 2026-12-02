@@ -142,6 +142,7 @@ let ecopontoBuilding = null;
 let spawnTimer = 0;
 let ecopontoTimer = 0;
 let scoreSaved = false;
+let gameOverReason = null;
 let gameOverScore = 0;
 let gameOverPersonalBest = null;
 let gameOverNewRecord = false;
@@ -196,6 +197,7 @@ function resetGame() {
   spawnTimer = 0;
   ecopontoTimer = 0;
   scoreSaved = false;
+  gameOverReason = null;
   gameOverScore = 0;
   gameOverPersonalBest = null;
   gameOverNewRecord = false;
@@ -257,8 +259,14 @@ function showMessage(text) {
   });
 }
 
-function triggerGameOver() {
-  if (tutorial.active && gameState === 'PLAYING') { tutorialRetry('Vamos tentar de novo. No treino, suas vidas são preservadas.'); return; }
+function triggerGameOver(reason = 'lives') {
+  if (tutorial.active) {
+    if (gameState === 'PLAYING') tutorialRetry('Vamos tentar de novo. No treino, suas vidas são preservadas.');
+    return;
+  }
+  if (scoreSaved || gameState === 'GAMEOVER') return;
+  if (!['lives', 'voluntary'].includes(reason) || (reason === 'lives' && lives > 0)) return;
+  gameOverReason = reason;
   if (typeof stopBackgroundMusic === 'function') stopBackgroundMusic();
   if (!scoreSaved) {
     const name = playerName || "JOGADOR";
@@ -489,7 +497,7 @@ function continueFromEcoponto() {
 }
 
 function finishEcopontoRun() {
-  if (tutorial.active) tutorialRelease(false); else triggerGameOver();
+  if (tutorial.active) tutorialRelease(false); else triggerGameOver('voluntary');
 }
 
 function spawnElements() {

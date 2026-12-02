@@ -49,37 +49,38 @@ function gameOverActionButtons() {
   return gameOverLayout().buttons;
 }
 function drawGameOverBackground(layout) {
-  artRect(0,0,canvas.width,canvas.height,'#282638');
-  if(gameOverArtwork.complete&&gameOverArtwork.naturalWidth) {
-    ctx.drawImage(gameOverArtwork,layout.art.x,layout.art.y,layout.art.w,layout.art.h);
+  artRect(0,0,canvas.width,canvas.height,resultColor('#282638'));
+  const artwork=gameOverReason==='lives'?lossResultImage:gameOverArtwork;
+  if(artwork.complete&&artwork.naturalWidth) {
+    ctx.drawImage(artwork,layout.art.x,layout.art.y,layout.art.w,layout.art.h);
   }
   if(layout.portrait) {
     const fade=ctx.createLinearGradient(0,layout.panel.y-18,0,layout.panel.y+32);
-    fade.addColorStop(0,'rgba(27,30,44,0)');fade.addColorStop(1,'#202330');
+    fade.addColorStop(0,resultColor('rgba(27,30,44,0)'));fade.addColorStop(1,resultColor('#202330'));
     ctx.fillStyle=fade;ctx.fillRect(0,layout.panel.y-18,canvas.width,50);
-    artRect(0,layout.panel.y,canvas.width,canvas.height-layout.panel.y,'#202330');
+    artRect(0,layout.panel.y,canvas.width,canvas.height-layout.panel.y,resultColor('#202330'));
   } else {
-    artRect(layout.panel.x,layout.panel.y,layout.panel.w,layout.panel.h,'rgba(24,31,44,.50)',18);
-    ctx.strokeStyle='rgba(233,224,193,.24)';ctx.lineWidth=1.5;
+    artRect(layout.panel.x,layout.panel.y,layout.panel.w,layout.panel.h,resultColor('rgba(24,31,44,.50)'),18);
+    ctx.strokeStyle=resultColor('rgba(233,224,193,.24)');ctx.lineWidth=1.5;
     ctx.strokeRect(layout.panel.x+1,layout.panel.y+1,layout.panel.w-2,layout.panel.h-2);
   }
 }
 function gameOverButton(button,label,selected,scale) {
   ctx.save();
-  ctx.shadowColor=selected?'#172a27aa':'#101b25aa';ctx.shadowBlur=selected?10:4;ctx.shadowOffsetY=3;
+  ctx.shadowColor=selected?resultColor('#172a27aa'):resultColor('#101b25aa');ctx.shadowBlur=selected?10:4;ctx.shadowOffsetY=3;
   const fill=ctx.createLinearGradient(0,button.y,0,button.y+button.h);
-  fill.addColorStop(0,selected?'#d5e5a0':'#3b5552');
-  fill.addColorStop(1,selected?'#a6c980':'#243c43');
+  fill.addColorStop(0,selected?resultColor('#d5e5a0'):resultColor('#3b5552'));
+  fill.addColorStop(1,selected?resultColor('#a6c980'):resultColor('#243c43'));
   ctx.fillStyle=fill;paintedButtonPath(button);ctx.fill();
   ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-  ctx.strokeStyle=selected?'#f0e2ad':'#91a293';ctx.lineWidth=selected?2:1;
+  ctx.strokeStyle=selected?resultColor('#f0e2ad'):resultColor('#91a293');ctx.lineWidth=selected?2:1;
   paintedButtonPath(button);ctx.stroke();
-  paintedButtonPath(button,4*scale);ctx.strokeStyle=selected?'#6f925866':'#c4c6a12b';ctx.lineWidth=1;ctx.stroke();
+  paintedButtonPath(button,4*scale);ctx.strokeStyle=selected?resultColor('#6f925866'):resultColor('#c4c6a12b');ctx.lineWidth=1;ctx.stroke();
   if(selected) {
     const x=button.x+button.w-25*scale,y=button.y+button.h/2;
-    ctx.fillStyle='#31564a';ctx.beginPath();ctx.moveTo(x-5*scale,y-8*scale);ctx.lineTo(x+4*scale,y);ctx.lineTo(x-5*scale,y+8*scale);ctx.fill();
+    ctx.fillStyle=resultColor('#31564a');ctx.beginPath();ctx.moveTo(x-5*scale,y-8*scale);ctx.lineTo(x+4*scale,y);ctx.lineTo(x-5*scale,y+8*scale);ctx.fill();
   }
-  typeText(label,button.x+button.w/2,button.y+button.h*.65,{role:'button',size:20*scale,color:selected?'#243e38':'#eee2c5',align:'center',maxWidth:button.w-42*scale,minSize:14});
+  typeText(label,button.x+button.w/2,button.y+button.h*.65,{role:'button',size:20*scale,color:selected?resultColor('#243e38'):resultColor('#eee2c5'),align:'center',maxWidth:button.w-42*scale,minSize:14});
   ctx.restore();
 }
 function drawGameOverTrophy(x,y,color,scale) {
@@ -92,24 +93,24 @@ function drawGameOverTrophy(x,y,color,scale) {
 }
 function drawGameOverHighScores(layout,scale) {
   if(!gameOverScoresReady) {
-    typeText('SINCRONIZANDO RECORDES...',layout.contentX+layout.contentW/2,layout.rowsY,{role:'label',size:13*scale,color:'#d0d9c6',align:'center',maxWidth:layout.contentW});
+    typeText('SINCRONIZANDO RECORDES...',layout.contentX+layout.contentW/2,layout.rowsY,{role:'label',size:13*scale,color:resultColor('#d0d9c6'),align:'center',maxWidth:layout.contentW});
     return;
   }
   const storage=ScoreStorage.status();
   const warning=gameOverRecordsError||storage.error||
     (!storage.available&&storage.pending?'Gravação permanente pendente; exibindo dados locais.':'');
-  if(warning)typeText(warning,layout.contentX+layout.contentW/2,layout.rowsY,{role:'small',size:10*scale,color:'#e6c998',align:'center',maxWidth:layout.contentW});
+  if(warning)typeText(warning,layout.contentX+layout.contentW/2,layout.rowsY,{role:'small',size:10*scale,color:resultColor('#e6c998'),align:'center',maxWidth:layout.contentW});
   const scores=getScores().slice(0,5),x=layout.contentX,w=layout.contentW;
-  const medals=['#efc85e','#cdd6df','#c88a5b'];
+  const medals=[resultColor('#efc85e'),resultColor('#cdd6df'),resultColor('#c88a5b')];
   scores.forEach((entry,index)=>{
     const y=layout.rowsY+(warning?layout.rowStep:0)+index*layout.rowStep,rankWidth=34*scale;
     const medal=index<3;
     if(medal)drawGameOverTrophy(x+10*scale,y-5*scale,medals[index],scale);
-    else typeText(String(index+1),x+10*scale,y,{role:'label',size:13*scale,color:'#d0d9c6',align:'center'});
-    typeText('-',x+26*scale,y,{role:'small',size:13*scale,color:'#d0d9c6'});
+    else typeText(String(index+1),x+10*scale,y,{role:'label',size:13*scale,color:resultColor('#d0d9c6'),align:'center'});
+    typeText('-',x+26*scale,y,{role:'small',size:13*scale,color:resultColor('#d0d9c6')});
     const scoreWidth=medal?Math.min(w*.36,142*scale):0;
     const nameX=x+rankWidth;
-    typeText(String(entry.name).slice(0,10),nameX,y,{role:'small',size:14*scale,color:medal?medals[index]:'#d0d9c6',maxWidth:w-rankWidth-scoreWidth-8*scale,minSize:11});
+    typeText(String(entry.name).slice(0,10),nameX,y,{role:'small',size:14*scale,color:medal?medals[index]:resultColor('#d0d9c6'),maxWidth:w-rankWidth-scoreWidth-8*scale,minSize:11});
     if(medal) {
       const score=`- ${new Intl.NumberFormat('pt-BR').format(entry.score)} PTS`;
       typeText(score,x+w,y,{role:'label',size:12*scale,color:medals[index],align:'right',maxWidth:scoreWidth,minSize:10});
@@ -168,19 +169,19 @@ function drawGameOverScreen() {
   const layout=gameOverLayout(),center=layout.panel.x+layout.panel.w/2,scale=layout.scale;
   drawGameOverBackground(layout);
   if(!layout.portrait) {
-    artRect(layout.contentX,layout.scoreY-layout.panel.h*.12,layout.contentW,layout.panel.h*.19,'rgba(12,28,37,.32)',10);
-    ctx.strokeStyle='rgba(203,222,168,.32)';ctx.lineWidth=1;
+    artRect(layout.contentX,layout.scoreY-layout.panel.h*.12,layout.contentW,layout.panel.h*.19,resultColor('rgba(12,28,37,.32)'),10);
+    ctx.strokeStyle=resultColor('rgba(203,222,168,.32)');ctx.lineWidth=1;
     ctx.strokeRect(layout.contentX+1,layout.scoreY-layout.panel.h*.12+1,layout.contentW-2,layout.panel.h*.19-2);
   }
-  typeText('Corrida finalizada!',center,layout.titleY,{role:'heading',size:(layout.portrait?35:40)*scale,color:'#f2e7c4',align:'center',maxWidth:layout.contentW,minSize:22});
-  typeText(playerName||'JOGADOR',center,layout.nameY,{role:'body',size:21*scale,color:'#d8e2ce',align:'center',maxWidth:layout.contentW-12,minSize:14});
-  typeText('PONTUAÇÃO FINAL',center,layout.scoreLabelY,{role:'label',size:14*scale,color:'#b8d69c',align:'center',maxWidth:layout.contentW});
+  typeText(gameOverReason==='lives'?'Game Over':'Corrida finalizada!',center,layout.titleY,{role:'heading',size:(layout.portrait?35:40)*scale,color:resultColor('#f2e7c4'),align:'center',maxWidth:layout.contentW,minSize:22});
+  typeText(playerName||'JOGADOR',center,layout.nameY,{role:'body',size:21*scale,color:resultColor('#d8e2ce'),align:'center',maxWidth:layout.contentW-12,minSize:14});
+  typeText('PONTUAÇÃO FINAL',center,layout.scoreLabelY,{role:'label',size:14*scale,color:resultColor('#b8d69c'),align:'center',maxWidth:layout.contentW});
   const formattedScore=new Intl.NumberFormat('pt-BR').format(gameOverScore);
-  typeText(formattedScore,center,layout.scoreY,{role:'display',size:(layout.portrait?68:86)*scale,color:'#fff0c9',align:'center',maxWidth:layout.contentW-12,minSize:26});
-  typeText('PONTOS',center,layout.scoreY+19*scale,{role:'label',size:12*scale,color:'#e4ddc4',align:'center'});
+  typeText(formattedScore,center,layout.scoreY,{role:'display',size:(layout.portrait?68:86)*scale,color:resultColor('#fff0c9'),align:'center',maxWidth:layout.contentW-12,minSize:26});
+  typeText('PONTOS',center,layout.scoreY+19*scale,{role:'label',size:12*scale,color:resultColor('#e4ddc4'),align:'center'});
   const record=gameOverPersonalBest===null?'':`${gameOverNewRecord?'NOVO RECORDE PESSOAL':'RECORDE PESSOAL'} · ${new Intl.NumberFormat('pt-BR').format(gameOverPersonalBest)} PTS`;
-  if(record&&gameOverScoresReady)typeText(record,center,layout.recordY,{role:'label',size:(gameOverNewRecord?14:13)*scale,color:gameOverNewRecord?'#f0d496':'#d0d9c6',align:'center',maxWidth:layout.contentW,minSize:11});
-  typeText('MELHORES CORRIDAS',center,layout.leaderboardY,{role:'label',size:13*scale,color:'#b8d69c',align:'center'});
+  if(record&&gameOverScoresReady)typeText(record,center,layout.recordY,{role:'label',size:(gameOverNewRecord?14:13)*scale,color:gameOverNewRecord?resultColor('#f0d496'):resultColor('#d0d9c6'),align:'center',maxWidth:layout.contentW,minSize:11});
+  typeText('MELHORES CORRIDAS',center,layout.leaderboardY,{role:'label',size:13*scale,color:resultColor('#b8d69c'),align:'center'});
   drawGameOverHighScores(layout,scale);
   const labels=['Jogar novamente','Voltar ao menu'];
   layout.buttons.forEach((button,index)=>gameOverButton(button,labels[index],gameOverOption===index,scale));

@@ -107,7 +107,7 @@ function gameLoop() {
       break;
   }
 
-  if (flashRed > 0) {
+  if (flashRed > 0 && !(gameState === 'GAMEOVER' && gameOverReason === 'lives')) {
     ctx.fillStyle = `rgba(239, 68, 68, ${flashRed / 25})`;
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     flashRed--;
