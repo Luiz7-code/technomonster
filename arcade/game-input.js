@@ -10,10 +10,10 @@
   function context(){return [gameState,tutorialPromptVisible(),titleUI.pending,tutorial.active?tutorial.step:''].join('|');}
   function suspend(){reader.reset();}
   function codeFor(command){
-    if(gameState==='INTRO'&&command==='K2')return 'KeyM';
-    if(command==='K4')return gameState==='PLAYING'?'Space':'Enter';
-    if(command==='L1')return ['PLAYING','PAUSED'].includes(gameState)?'KeyP':'Enter';
-    if(['K1','K2','K3'].includes(command))return gameState==='PLAYING'?{K1:'KeyC',K2:'KeyX',K3:'KeyY'}[command]:null;
+    if(gameState==='INTRO'&&command==='K3')return 'KeyM';
+    if(command==='K2')return gameState==='PLAYING'?'KeyP':'Enter';
+    if(command==='L1')return gameState==='PLAYING'?'Space':null;
+    if(['K1','K3','K4'].includes(command))return gameState==='PLAYING'?{K1:'KeyC',K3:'KeyX',K4:'KeyY'}[command]:null;
     // Physical joystick is menu-only; UP must never invoke keyboard jump during play.
     if(gameState==='PLAYING'||gameState==='INTRO')return null;
     return {UP:'ArrowUp',DOWN:'ArrowDown',LEFT:'ArrowLeft',RIGHT:'ArrowRight'}[command];
@@ -27,7 +27,7 @@
       const startContext=context(),state=reader.sample(pads.length===1?pads[0]:null,now,startContext);
       window.ArcadeGame.lastState=state;
       for(const command of state.pressed){
-        if(context()!==startContext){suspend();break;}
+        if(context()!==startContext)break;
         const code=codeFor(command);
         if(code){handleGameKey({code,key:code,repeat:false,preventDefault(){}});if(gameState!=='INTRO'&&typeof playBackgroundMusic==='function'&&bgMusic.paused)playBackgroundMusic();}
       }

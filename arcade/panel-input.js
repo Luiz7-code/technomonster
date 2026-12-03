@@ -1,7 +1,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.ArcadePanel=api;})(globalThis,function(){
   'use strict';
   const defaults={K1:0,K2:1,K3:2,K4:3,L1:null};
-  const layout={K1:'Inferior esquerdo · coletar reciclável',K2:'Superior esquerdo · armazenar eletrônico',K3:'Inferior central · plantar',K4:'Superior direito · pular / confirmar',L1:'Último à direita · Start / Pausar (antigo K5)'};
+  const layout={K1:'Inferior esquerdo · △ Coletar reciclável',K2:'Superior esquerdo · × Pausar / confirmar',K3:'Inferior central · ★ Guardar eletrônico',K4:'Superior direito · □ Plantar',L1:'Inferior direito · ○ Pular'};
   class PanelInput {
     constructor(){this.configure(defaults,null);}
     configure(mapping,holdMs){
@@ -17,10 +17,10 @@
       if(!observable||!pad||pad.connected===false||identity!==this.identity||this.last!==null&&(now<this.last||now-this.last>250)){this.reset();this.identity=identity;}
       this.last=now;
       let reached=false,elapsedMs=0;
-      if(keys.K2&&keys.K4){if(this.started===null)this.started=now;elapsedMs=now-this.started;if(this.holdMs!==null&&elapsedMs>=this.holdMs&&!this.fired){this.fired=true;reached=true;}}
+      if(keys.K2){if(this.started===null)this.started=now;elapsedMs=now-this.started;if(this.holdMs!==null&&elapsedMs>=this.holdMs&&!this.fired){this.fired=true;reached=true;}}
       else {this.started=null;this.fired=false;}
       // Observe only; never consume actions, dispatch keys, navigate or close windows.
-      return {keys,actions:{collect:keys.K1,store:keys.K2,plant:keys.K3,jumpConfirm:keys.K4,startPause:keys.L1},combo:{held:keys.K2&&keys.K4,elapsedMs,thresholdMs:this.holdMs,reached,latched:this.fired,externalReturnEnabled:false}};
+      return {keys,actions:{collect:keys.K1,store:keys.K3,plant:keys.K4,jump:keys.L1,pauseConfirm:keys.K2},combo:{held:keys.K2,elapsedMs,thresholdMs:this.holdMs,reached,latched:this.fired,externalReturnEnabled:false}};
     }
   }
   return {defaults,layout,PanelInput};

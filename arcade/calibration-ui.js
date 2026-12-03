@@ -1,7 +1,7 @@
 (function() {
   'use strict';
   const A=window.ArcadeInput;
-  const names={K1:'Coletar · C',K2:'Armazenar · X',K3:'Plantar · Y',K4:'Pular / confirmar',L1:'Start / Pausar (K5)',UP:'Cima',DOWN:'Baixo',LEFT:'Esquerda',RIGHT:'Direita'};
+  const names={K1:'△ Coletar',K2:'× Pausar / confirmar',K3:'★ Guardar eletrônico',K4:'□ Plantar',L1:'○ Pular / pulo duplo',UP:'Cima',DOWN:'Baixo',LEFT:'Esquerda',RIGHT:'Direita'};
   let host=null,profile=A.referenceProfile(),capture=null,neutralJob=null,queue=[],boundIdentity='',lastTime=null;
   let isOpen=false,notice='',lastList='',lastScoreStatusUpdate=0;
   const $=id=>host.querySelector('#'+id);
@@ -42,7 +42,7 @@
       <button id="arcade-guide">2. Calibrar os nove comandos</button><button id="arcade-skip">Pular etapa / deixar sem vínculo</button><button id="arcade-cancel">Cancelar captura</button>
       <output id="arcade-status" role="status" aria-live="polite"></output>
       <div class="arcade-scroll"><table><thead><tr><th>Comando</th><th>Sinal</th><th>Ajustar</th></tr></thead><tbody id="arcade-bindings"></tbody></table></div>
-      <label>Tempo de teste K2 + K4 (segundos; vazio = indefinido) <input id="arcade-duration" type="number" min="0.1" max="60" step="0.1"></label><small>Retorno externo DESATIVADO. Esta duração só habilita o detector; não executa saída.</small>
+      <label>Tempo de retenção × (K2) (segundos; vazio = indefinido) <input id="arcade-duration" type="number" min="0.1" max="60" step="0.1"></label><small>Retorno externo DESATIVADO. Esta duração só habilita o detector; não executa saída.</small>
       <label>Importar configuração JSON <input id="arcade-import" type="file" accept=".json,application/json"></label>
       <output id="arcade-import-status" role="status" aria-live="polite">Selecione o JSON exportado pela calibração.</output>
       <h3>Salvar a calibração</h3><p>Arquivo permanente: autorize a pasta que contém o index.html deste TechnoMonster. A gravação mantém uma cópia .bak anterior.</p>

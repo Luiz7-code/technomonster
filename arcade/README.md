@@ -8,18 +8,18 @@ O usuário confirmou funcionamento físico das quatro botoeiras no Windows. Rela
 
 ## Painel oficial
 
-| Posição | Comando técnico | Cor | Referência Windows | Ação |
+| Posição | Comando técnico | Símbolo | Referência Windows | Ação |
 |---|---|---|---|---|
-| Inferior esquerdo | K1 | Preto | B0 | Coletar reciclável |
-| Superior esquerdo | K2 | Verde | B1 | Armazenar eletrônico |
-| Inferior central | K3 | Preto | B2 | Plantar |
-| Superior direito | K4 | Preto | B3 | Pular / confirmar |
-| Último à direita | L1 (antigo K5) | Verde | A calibrar | Iniciar / pausar |
+| Inferior esquerdo | K1 | △ Triângulo | B0 | Coletar reciclável |
+| Superior esquerdo | K2 | × X | B1 | Pausar / retomar / confirmar |
+| Inferior central | K3 | ★ Estrela | B2 | Armazenar eletrônico |
+| Superior direito | K4 | □ Quadrado | B3 | Plantar |
+| Último à direita | L1 (antigo K5) | ○ Círculo | A calibrar | Pular / pulo duplo |
 | À esquerda | Joystick | Verde | A calibrar | Navegar |
 
 Botão branco isolado: **alimentação elétrica**, sem função no software. Não presumir índices Windows no Linux.
 
-A representação Canvas (`panel-art.js`) conserva essa posição e essas cores. Símbolos, bordas e marcadores identificam ações sem depender só da cor. Suporta múltiplos destaques, direções e dois acionamentos. Os brilhos de acessibilidade dos objetos permanecem azul/recicláveis, vermelho/perigo, laranja/eletrônicos e verde/sementes/canteiros.
+A representação Canvas (`panel-art.js`) conserva essa posição, com superfícies claras e símbolos pretos vetoriais. Símbolos, bordas e marcadores identificam ações sem depender só da cor. Suporta múltiplos destaques, direções e dois acionamentos. Os brilhos de acessibilidade dos objetos permanecem azul/recicláveis, vermelho/perigo, laranja/eletrônicos e verde/sementes/canteiros.
 
 ## Calibrar e salvar permanentemente — caminho principal
 
@@ -126,11 +126,11 @@ Em caso de JSON principal inválido, o sistema tenta recuperar a cópia `.bak` v
 
 ## Operação do jogo
 
-- Joystick escolhe; superior direito confirma. No nickname, selecione letras, apagar e OK.
-- Superior direito pula; solte e pressione de novo para pulo duplo.
-- Inferior esquerdo coleta, superior esquerdo armazena, inferior central planta.
-- Último à direita inicia, pausa e retoma. Pausa oferece Continuar, Sair para o menu e Reiniciar corrida; durante tutorial, a terceira opção é Repetir etapa.
-- Na introdução, superior direito pula e superior esquerdo alterna o som. O navegador ainda pode bloquear áudio por sua política de autoplay; validar no gabinete.
+- Joystick escolhe; × confirma. No nickname, selecione letras, apagar e OK.
+- ○ pula; solte e pressione de novo para pulo duplo.
+- △ coleta, ★ armazena, □ planta.
+- × inicia, pausa e confirma a opção selecionada na pausa. Pausa oferece Continuar, Sair para o menu e Reiniciar corrida; durante tutorial, a terceira opção é Repetir etapa.
+- Na introdução, × pula a abertura e ★ alterna o som. ○ só atua durante a partida. O navegador ainda pode bloquear áudio por sua política de autoplay; validar no gabinete.
 - Saída do treino ocorre pelas opções de pausa. O tutorial mantém suas dez etapas, objetos, checkpoints, física e conclusão originais.
 - Teclas originais e mouse continuam ativos internamente. F8 é exclusivo de manutenção; não é apresentado como instrução ao jogador.
 
@@ -150,7 +150,7 @@ Perfis calibrados exigem identificação e quantidades de botões/eixos correspo
 
 ## Retorno externo — ainda desativado
 
-Combinação K2 + K4 (os dois superiores), duração `holdMs` configurável; padrão `null`. Liberação de qualquer um, foco, desconexão e interrupções reiniciam a contagem; um disparo por retenção. Pressões breves continuam pulando e armazenando imediatamente.
+Retenção de × (K2), duração `holdMs` configurável; padrão `null`. Soltar, perder foco, desconectar ou interromper a leitura reinicia a contagem. Um disparo por retenção, preservado nas mudanças de contexto, inclusive pausa. Pressões breves pausam ou confirmam imediatamente; manter ou soltar não confirma outra opção. O retorno ao launcher continua desativado. A calibração elétrica permanece idêntica; só as funções mudaram.
 
 A futura ativação está centralizada em `ArcadeGame.externalReturn` (`enabled:false`, `handler:null`). A duração é parte do perfil. Não existe mecanismo de saída instalado. **Manter desativado até Gomes definir tempo e contrato do launcher.** Não presumir caminho, fechar janela ou atribuir função ao botão branco.
 

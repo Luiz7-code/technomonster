@@ -141,7 +141,7 @@ function drawIntro() {
     else {
       artRect(0,0,canvas.width,canvas.height,'#09141c');
       ctx.save();ctx.scale(l.scale,l.scale);
-      typeText('BOTÃO SUPERIOR DIREITO · PULAR ABERTURA',l.w/2,l.h-35,{role:'label',size:18,color:'#dbe2cf',align:'center',maxWidth:l.w-36});ctx.restore();
+      typeText('× · PULAR ABERTURA',l.w/2,l.h-35,{role:'label',size:18,color:'#dbe2cf',align:'center',maxWidth:l.w-36});ctx.restore();
       return;
     }
   }
@@ -164,6 +164,6 @@ function drawIntro() {
   if(veil>0)artRect(0,0,canvas.width,canvas.height,`rgba(224,202,166,${veil})`);
   const reveal=introEase((seconds-13.3)/2.2);
   ctx.save();ctx.scale(l.scale,l.scale);ctx.globalAlpha=1-reveal;
-  typeText('BOTÃO SUPERIOR DIREITO · PULAR ABERTURA',l.w/2,l.h-35,{role:'label',size:18,color:'#dbe2cf',align:'center',maxWidth:l.w-36});
+  typeText('× · PULAR ABERTURA',l.w/2,l.h-35,{role:'label',size:18,color:'#dbe2cf',align:'center',maxWidth:l.w-36});
   drawIntroSound(l);ctx.restore();
 }

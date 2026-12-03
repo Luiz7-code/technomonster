@@ -128,7 +128,7 @@ function drawPauseOverlay() {
   uiScreenTitle('Jogo pausado',canvas.height/2-65);
   uiDrawActions('PAUSED',arcadePauseOptions(),pauseOption);
   const last=uiActionButtons('PAUSED').at(-1);
-  arcadeHint((canvas.width-Math.min(380,canvas.width-32))/2,last.y+last.h+12,Math.min(380,canvas.width-32),['NAV','K4'],'Escolha e confirme.',48);
+  arcadeHint((canvas.width-Math.min(380,canvas.width-32))/2,last.y+last.h+12,Math.min(380,canvas.width-32),['NAV','K2'],'Joystick escolhe; × confirma.',48);
 }
 function drawNicknameScreen() {
   drawParallaxCity();artRect(0,0,canvas.width,canvas.height,'#102d35a8');
@@ -143,13 +143,13 @@ function drawNicknameScreen() {
     typeText(b.char,b.x+b.w/2,b.y+b.h*.7,{role:'button',size:Math.min(22,b.w*.6),color:selected?'#102d35':'#f5e7be',align:'center',maxWidth:b.w-4,minSize:12});
   });
   const bottom=Math.max(...uiNicknameKeys().flat().map(b=>b.y+b.h));
-  if(canvas.height-bottom>76)arcadeHint((canvas.width-Math.min(380,canvas.width-32))/2,bottom+12,Math.min(380,canvas.width-32),['NAV','K4'],'Superior direito confirma. Escolha OK para terminar.');
+  if(canvas.height-bottom>76)arcadeHint((canvas.width-Math.min(380,canvas.width-32))/2,bottom+12,Math.min(380,canvas.width-32),['NAV','K2'],'× confirma. Escolha OK para terminar.');
 }
 function drawStartScreen() {
   drawParallaxCity();artRect(0,0,canvas.width,canvas.height,'#102d35b8');
   uiScreenTitle('TECHNOMONSTER',canvas.height/2-110);
   const end=uiScreenCopy(`Olá, ${playerName||'JOGADOR'}! Limpe a cidade para fazê-la brilhar novamente.`,canvas.height/2-50);
-  arcadeHint((canvas.width-Math.min(400,canvas.width-32))/2,end+14,Math.min(400,canvas.width-32),['L1','K4'],'Último à direita: iniciar. Superior direito também confirma.');
+  arcadeHint((canvas.width-Math.min(400,canvas.width-32))/2,end+14,Math.min(400,canvas.width-32),['K2'],'Pressione × para iniciar.');
 }
 function drawEcopontoOverlay() {
   artRect(0,0,canvas.width,canvas.height,'#0f172af2');

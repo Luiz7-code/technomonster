@@ -5,7 +5,7 @@ const path=require('node:path');
 const vm=require('node:vm');
 const assert=require('node:assert/strict');
 const root=path.resolve(__dirname,'..');
-function game({width=1280,height=720,blocked=false,saved=[]}={}) {
+function game({width=1280,height=720,blocked=false,saved=[],arcade=false}={}) {
   const listeners={},storage=new Map(saved);
   const canvas={width,height,getContext:()=>({}),addEventListener(){},style:{}};
   const context=vm.createContext({
@@ -17,7 +17,25 @@ function game({width=1280,height=720,blocked=false,saved=[]}={}) {
   });
   const run=code=>vm.runInContext(code,context);
   for(const file of ['word','player','controls','tutorial','title']) vm.runInContext(readFileSync(path.join(root,'js',file+'.js'),'utf8'),context,{filename:file+'.js'});
-  const key=code=>listeners.keydown.forEach(fn=>fn({code,key:code,repeat:false,preventDefault(){}}));
+  let key=code=>listeners.keydown.forEach(fn=>fn({code,key:code,repeat:false,preventDefault(){}}));
+  if(arcade) {
+    const A=require('../arcade/input-core.js'),S=require('../arcade/profile-storage.js');
+    const profile=A.referenceProfile();profile.bindings.L1={type:'button',index:4};
+    ['UP','DOWN','LEFT','RIGHT'].forEach((k,i)=>profile.bindings[k]={type:'button',index:5+i});
+    const pad={index:0,id:'Generic USB Joystick',connected:true,buttons:Array.from({length:9},()=>({pressed:false})),axes:[]};
+    let frame,now=0;
+    Object.assign(context,{ArcadeStorage:S,navigator:{getGamepads:()=>[pad]},requestAnimationFrame:fn=>{frame=fn;},bgMusic:{paused:false}});
+    context.window.ArcadeInput=A;context.window.TECHNOMONSTER_ARCADE_CONFIG=profile;
+    Object.assign(context.document,{hasFocus:()=>true,addEventListener(){},hidden:false});
+    vm.runInContext(readFileSync(path.join(root,'arcade/game-input.js'),'utf8'),context);
+    const pump=()=>frame(now+=50),keyboard=key;
+    key=code=>{
+      const i={KeyC:0,Enter:1,KeyP:1,KeyX:2,KeyY:3,Space:4,ArrowUp:5,ArrowDown:6,ArrowLeft:7,ArrowRight:8}[code];
+      if(i===undefined){keyboard(code);return;}
+      for(let n=0;n<5;n++)pump();pad.buttons[i].pressed=true;pump();pad.buttons[i].pressed=false;pump();
+      assert.equal(context.window.ArcadeGame.lastError,null);
+    };
+  }
   const frames=n=>{for(let i=0;i<n;i++)run("if(gameState==='PLAYING')updateWorld()");};
   const until=(condition,limit=900)=>{while(!run(condition)&&limit-->0)frames(1);assert.ok(run(condition),`Timed out: ${condition} ${run("JSON.stringify({step:tutorial.step,jumps:tutorial.jumps,player,target:tutorial.target})")}`);};
   return {run,key,frames,until,storage};
@@ -162,3 +180,6 @@ const circuitResize=game();circuitResize.run('startTutorial();tutorialPrepare(9)
 assert.ok(circuitResize.run('tutorial.circuit.recyclable.y===tutorial.circuit.low.y-28 && tutorial.circuit.seed.y===tutorial.circuit.high.y-28 && tutorial.circuit.drone.y===tutorial.circuit.high.y-65 && tutorial.circuit.barrier.y===GROUND_Y-48'));
 completeCircuit(circuitResize);circuitResize.key('ArrowRight');circuitResize.key('Enter');assert.equal(circuitResize.run('tutorial.step'),0);
 console.log('PASS final circuit completion, missed collectible, drone collision, retry checkpoint, resize and replay');
+
+complete(game({arcade:true}));
+console.log('PASS complete tutorial through actual Arcade adapter with simulated symbol buttons');

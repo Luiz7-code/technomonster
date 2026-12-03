@@ -80,7 +80,7 @@ function paintTypeHUD() {
   ['VIDAS','FASE','CARGA','SEMENTES'].forEach((label,i)=>typeText(label,start+i*col,yy,{role:'label',size:12,color:'#aac8bd',maxWidth:col-6}));
   for(let i=0;i<3;i++)artOval(start+6+i*17,yy+18,5,5,i<lives?ART.copper:'#34555b');
   [String(phase).padStart(2,'0'),eWasteInBag,seedsInBag].forEach((value,i)=>typeText(value,start+(i+1)*col,yy+23,{role:'score',size:21,maxWidth:col-6}));
-  artRect(canvas.width-110,12,80,32,'#315b61',8);typeText('Ⅱ PAUSA',canvas.width-70,34,{role:'button',size:16,align:'center'});
+  artRect(canvas.width-110,12,80,32,'#315b61',8);typeText('× PAUSA',canvas.width-70,34,{role:'button',size:16,align:'center'});
   const barY=top+height+8,barW=Math.min(180,w*.4);
   artRect(pad,barY,barW,4,'#183e46',2);artRect(pad,barY,barW*Math.min(1,totalCleanActions/CITY_TRANSFORMATION_POINTS),4,ART.mint,2);
   typeText('CIDADE EM REGENERAÇÃO',pad,barY+21,{role:'label',size:12,color:'#e4e5cb',outline:true});

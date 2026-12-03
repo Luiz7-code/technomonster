@@ -115,7 +115,7 @@ const root=path.resolve(__dirname,'../..'),url=pathToFileURL(path.join(root,'ind
     await reopened.setViewportSize({width,height});
     for(const state of ['MENU','CONTROLS','TUTORIAL','NICKNAME','START','PAUSED','GAMEOVER','ECOPONTO_PAUSE','TUTORIAL_COMPLETE','RECORDS','CREDITS','INTRO']){
       await reopened.evaluate(state=>{gameState=state;titleUI.pending=null;intro.started=performance.now();texts.clear();},state);await reopened.waitForTimeout(140);
-      const texts=await reopened.evaluate(()=>[...texts]);assert.ok(!texts.some(t=>/\b(ENTER|ESPAÇO|ESC|TECLADO|MOUSE|CLIQUE|SETAS)\b|\b[CXYP]\s*·/i.test(t)),state+': '+texts.join(' / '));
+      const texts=await reopened.evaluate(()=>[...texts]);assert.ok(!texts.some(t=>/superior direito|superior esquerdo|inferior central|SUP\. ESQ\.|♻ COLETAR|↓ ARMAZENAR|\+ PLANTAR/i.test(t)),state+': outdated control instructions');assert.ok(!texts.some(t=>/\b(ENTER|ESPAÇO|ESC|TECLADO|MOUSE|CLIQUE|SETAS)\b|\b[CXYP]\s*·/i.test(t)),state+': '+texts.join(' / '));
       if(shots&&['CONTROLS','NICKNAME','PAUSED'].includes(state))await reopened.screenshot({path:path.join(shots,`${state}-${width}.png`)});
     }
     await reopened.evaluate(()=>{startTutorial();tutorialPrepare(2);});await reopened.waitForTimeout(160);
