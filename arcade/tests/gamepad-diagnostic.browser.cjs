@@ -38,9 +38,9 @@ const url=pathToFileURL(path.resolve(__dirname,'../gamepad-diagnostic.html')).hr
   await page.locator('#sim-reset').click();assert.ok((await page.locator('.controller .combination').allTextContents()).every(s=>s.includes('Nenhum')));
   await page.locator('#clear-log').click();assert.match(await page.locator('#events').textContent(),/Eventos limpos/);
   await page.locator('#panel-duration').fill('0.2');await page.locator('#panel-form button').click();
-  await page.locator('[data-sim-button="0:1"]').click();await page.locator('[data-sim-button="0:3"]').click();
+  await page.locator('[data-sim-button="0:0"]').click();await page.locator('[data-sim-button="0:2"]').click();
   await page.waitForFunction(()=>document.getElementById('panel-live').textContent.includes('limiar detectado'));
-  assert.match(await page.locator('#panel-live').textContent(),/K2/);assert.equal(page.url(),url);
+  assert.match(await page.locator('#panel-live').textContent(),/K3 \+ K1/);assert.equal(page.url(),url);
   await page.locator('#sim-reset').click();assert.match(await page.locator('#panel-live').textContent(),/0.0 s/);
   // Injected browser input below exercises the real adapter, NOT physical hardware.
   const injected=await context.newPage();injected.on('pageerror',e=>errors.push(e.message));

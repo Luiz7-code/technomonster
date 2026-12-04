@@ -61,13 +61,16 @@ const root=path.resolve(__dirname,'../..');
   await button(1,true);assert.equal(await page.evaluate(()=>gameState),'PAUSED');await page.waitForTimeout(350);assert.equal(await page.evaluate(()=>gameState),'PAUSED');await button(1,false);await page.waitForFunction(()=>ArcadeGame.ready);await tap(1);assert.equal(await page.evaluate(()=>gameState),'PLAYING');await page.waitForFunction(()=>ArcadeGame.ready);
   await page.evaluate(()=>{testPad.connected=false;dispatchEvent(new Event('gamepaddisconnected'));});await page.waitForTimeout(100);await button(4,true);await page.evaluate(()=>{testPad.connected=true;dispatchEvent(new Event('gamepadconnected'));});await page.waitForTimeout(250);assert.equal(await page.evaluate(()=>player.jumpCount),jumps);await button(4,false);await page.waitForFunction(()=>ArcadeGame.ready);
   await page.evaluate(()=>dispatchEvent(new Event('blur')));await button(4,true);assert.equal(await page.evaluate(()=>player.jumpCount),jumps);await button(4,false);await page.waitForFunction(()=>ArcadeGame.ready);
-  // Observe a configured hold through PLAYING -> PAUSED, with external exit still disabled.
+  // X alone pauses but is no longer the external return gesture.
   await page.evaluate(()=>{const p=ArcadeGame.profile;p.holdMs=400;ArcadeGame.configure(p);window.exitCalls=0;ArcadeGame.externalReturn.handler=()=>exitCalls++;});
-  await page.waitForFunction(()=>ArcadeGame.ready);await button(1,true);
-  await page.waitForFunction(()=>ArcadeGame.lastState.combo.latched);
-  assert.equal(await page.evaluate(()=>gameState),'PAUSED');assert.equal(await page.evaluate(()=>exitCalls),0);
+  await page.waitForFunction(()=>ArcadeGame.ready);await button(1,true);await page.waitForTimeout(550);
+  assert.equal(await page.evaluate(()=>gameState),'PAUSED');assert.equal(await page.evaluate(()=>ArcadeGame.lastState.combo.latched),false);
   await button(1,false);await page.waitForFunction(()=>ArcadeGame.ready);
-  assert.equal(await page.evaluate(()=>gameState),'PAUSED','Release cannot confirm after a long hold');
+  // The two-button gesture also works while paused, without selecting anything.
+  await page.evaluate(()=>{testPad.buttons[0].pressed=true;testPad.buttons[2].pressed=true;});
+  await page.waitForFunction(()=>ArcadeGame.lastState.combo.latched);
+  assert.equal(await page.evaluate(()=>exitCalls),0);assert.equal(await page.evaluate(()=>gameState),'PAUSED');
+  await button(0,false);await button(2,false);await page.waitForFunction(()=>ArcadeGame.ready);
   await tap(4);assert.equal(await page.evaluate(()=>gameState),'PAUSED','Circle cannot confirm interfaces');
   await tap(1);assert.equal(await page.evaluate(()=>gameState),'PLAYING');await page.waitForFunction(()=>ArcadeGame.ready);
   await page.keyboard.press('p');assert.equal(await page.evaluate(()=>gameState),'PAUSED');await page.keyboard.press('p');assert.equal(await page.evaluate(()=>gameState),'PLAYING');

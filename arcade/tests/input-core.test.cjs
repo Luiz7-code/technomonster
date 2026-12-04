@@ -29,30 +29,35 @@ assert.throws(()=>A.validate({...profile,bindings:{...profile.bindings,K2:profil
 assert.throws(()=>A.validate({...profile,holdMs:-1}));assert.throws(()=>A.validate({...profile,version:2}));
 const reader=new A.Reader({...profile,holdMs:500});let now=0;
 const sample=(context='PLAYING',delta=50,visible=true)=>reader.sample(pad,now+=delta,context,visible);
-for(let i=0;i<5;i++)sample();pad.buttons[1].pressed=pad.buttons[3].pressed=true;
-assert.deepEqual(sample().pressed,['K2','K4']);let fired=0;for(let i=0;i<15;i++)fired+=sample().combo.reached?1:0;assert.equal(fired,1);assert.equal(sample().combo.externalReturnEnabled,false);
+for(let i=0;i<5;i++)sample();pad.buttons[0].pressed=pad.buttons[2].pressed=true;
+assert.deepEqual(sample().pressed,['K1','K3']);let fired=0;for(let i=0;i<15;i++)fired+=sample().combo.reached?1:0;assert.equal(fired,1);assert.equal(sample().combo.externalReturnEnabled,false);
 assert.deepEqual(sample('PAUSED').pressed,[]);for(let i=0;i<5;i++)assert.deepEqual(sample('PAUSED').pressed,[]);
-pad.buttons[1].pressed=pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample('PAUSED');pad.buttons[3].pressed=true;assert.deepEqual(sample('PAUSED').pressed,['K4']);
-sample('PAUSED',50,false);assert.deepEqual(sample('PAUSED').pressed,[]);pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample('PAUSED');
+pad.buttons[0].pressed=pad.buttons[2].pressed=false;for(let i=0;i<5;i++)sample('PAUSED');pad.buttons[2].pressed=true;assert.deepEqual(sample('PAUSED').pressed,['K3']);
+pad.buttons[0].pressed=pad.buttons[2].pressed=false;sample('PAUSED',50,false);assert.deepEqual(sample('PAUSED').pressed,[]);pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample('PAUSED');
 pad.connected=false;sample();pad.connected=true;pad.buttons[3].pressed=true;assert.deepEqual(sample().pressed,[]);pad.buttons[3].pressed=false;for(let i=0;i<5;i++)sample();pad.buttons[3].pressed=true;assert.deepEqual(sample().pressed,['K4']);assert.deepEqual(sample('PLAYING',500).pressed,[]);
 pad.buttons[3].pressed=false;const tracker=new Tracker('real');tracker.sample([pad]);assert.equal(tracker.current.get(0).axisStates[9],0);pad.axes[9]=-1;tracker.sample([pad]);assert.notEqual(tracker.current.get(0).axisStates[9],0);pad.axes[9]=3.285714;tracker.sample([pad]);assert.equal(tracker.current.get(0).axisStates[9],0);
 pad.axes[2]=.5;tracker.sample([pad]);tracker.recordNeutral();tracker.sample([pad]);assert.equal(tracker.current.get(0).axisStates[2],0);
 console.log('PASS complete/partial calibration, analog/hats/diagonals, A9 neutral, validation/roundtrip, hysteresis, simultaneous presses, one-shot hold, focus/context/disconnect/gap guards');
 
-// X alone: preserve the timer across pause/menu transitions, with no repeated action.
+// Star + Triangle survives context changes, but neither alone (nor X) triggers.
 for(const b of pad.buttons)b.pressed=false;
-reader.configure({...profile,holdMs:500});for(let i=0;i<5;i++)sample('PLAYING');
-pad.buttons[1].pressed=true;assert.deepEqual(sample('PLAYING').pressed,['K2']);
+reader.configure({...profile,holdMs:500});for(let i=0;i<5;i++)sample();
+for(const index of [0,1,2]){
+ pad.buttons[index].pressed=true;for(let i=0;i<15;i++)assert.equal(sample().combo.reached,false);
+ pad.buttons[index].pressed=false;sample();
+}
+pad.buttons[0].pressed=pad.buttons[2].pressed=true;assert.deepEqual(sample().pressed,['K1','K3']);
 let reached=0;
 for(let i=0;i<14;i++){const s=sample(i<5?'PAUSED':'MENU');reached+=Number(s.combo.reached);assert.deepEqual(s.pressed,[]);}
 assert.equal(reached,1);assert.equal(sample('MENU').combo.latched,true);
-pad.buttons[1].pressed=false;assert.equal(sample('MENU').combo.elapsedMs,0);
-for(let i=0;i<5;i++)sample('MENU');pad.buttons[1].pressed=true;assert.deepEqual(sample('MENU').pressed,['K2']);
+pad.buttons[0].pressed=false;assert.equal(sample('MENU').combo.elapsedMs,0);
+pad.buttons[2].pressed=false;for(let i=0;i<5;i++)sample('MENU');
+pad.buttons[0].pressed=pad.buttons[2].pressed=true;sample('MENU');
 sample('MENU',50,false);for(let i=0;i<15;i++)assert.equal(sample('MENU').combo.reached,false);
-pad.buttons[1].pressed=false;for(let i=0;i<5;i++)sample('MENU');
-pad.buttons[1].pressed=true;sample('MENU');pad.connected=false;sample('MENU');pad.connected=true;
+pad.buttons[0].pressed=pad.buttons[2].pressed=false;for(let i=0;i<5;i++)sample('MENU');
+pad.buttons[0].pressed=pad.buttons[2].pressed=true;sample('MENU');pad.connected=false;sample('MENU');pad.connected=true;
 for(let i=0;i<15;i++)assert.equal(sample('MENU').combo.reached,false);
-console.log('PASS X-only hold across contexts; one-shot; release; focus/disconnect require fresh press');
+console.log('PASS Star + Triangle only; one-shot across contexts; either release; focus/disconnect rearm');
 
 // Every pair of gameplay action buttons remains independently observable.
 for(const pair of [[0,2],[0,3],[0,4],[2,3],[2,4],[3,4]]) {

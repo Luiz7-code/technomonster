@@ -89,7 +89,7 @@
       if (id !== this.id || this.last !== null && (now-this.last > 250 || now < this.last)) {
         this.reset();this.id=id;this.context=context;
       }
-      // Context transitions disarm actions, but do not cancel an intentional X hold.
+      // Context transitions disarm actions, but do not cancel an intentional Star + Triangle hold.
       if(context !== this.context){this.context=context;this.ready=false;this.neutralSince=null;}
       this.last=now;
       const keys=Object.fromEntries(commands.map(k=>[k,active(this.profile.bindings[k],pad,this.previous[k])]));
@@ -97,14 +97,14 @@
       if(keys.LEFT&&keys.RIGHT)keys.LEFT=keys.RIGHT=false;
       const any = commands.some(k=>active(this.profile.bindings[k],pad,this.previous[k]));
       let reached=false,elapsedMs=0;
-      if(keys.K2) {
+      if(keys.K1&&keys.K3) {
         if(this.heldSince===null&&this.ready)this.heldSince=now;
         if(this.heldSince!==null) {
           elapsedMs=now-this.heldSince;
           if(this.profile.holdMs!==null&&elapsedMs>=this.profile.holdMs&&!this.fired){reached=true;this.fired=true;}
         }
       } else {this.heldSince=null;this.fired=false;}
-      const combo={reached,held:keys.K2,elapsedMs,latched:this.fired,externalReturnEnabled:false};
+      const combo={reached,held:keys.K1&&keys.K3,elapsedMs,latched:this.fired,externalReturnEnabled:false};
       if (!this.ready) {
         if (any) this.neutralSince=null;
         else { if(this.neutralSince===null)this.neutralSince=now;if(now-this.neutralSince>=150)this.ready=true; }

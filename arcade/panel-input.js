@@ -17,10 +17,10 @@
       if(!observable||!pad||pad.connected===false||identity!==this.identity||this.last!==null&&(now<this.last||now-this.last>250)){this.reset();this.identity=identity;}
       this.last=now;
       let reached=false,elapsedMs=0;
-      if(keys.K2){if(this.started===null)this.started=now;elapsedMs=now-this.started;if(this.holdMs!==null&&elapsedMs>=this.holdMs&&!this.fired){this.fired=true;reached=true;}}
+      if(keys.K1&&keys.K3){if(this.started===null)this.started=now;elapsedMs=now-this.started;if(this.holdMs!==null&&elapsedMs>=this.holdMs&&!this.fired){this.fired=true;reached=true;}}
       else {this.started=null;this.fired=false;}
       // Observe only; never consume actions, dispatch keys, navigate or close windows.
-      return {keys,actions:{collect:keys.K1,store:keys.K3,plant:keys.K4,jump:keys.L1,pauseConfirm:keys.K2},combo:{held:keys.K2,elapsedMs,thresholdMs:this.holdMs,reached,latched:this.fired,externalReturnEnabled:false}};
+      return {keys,actions:{collect:keys.K1,store:keys.K3,plant:keys.K4,jump:keys.L1,pauseConfirm:keys.K2},combo:{held:keys.K1&&keys.K3,elapsedMs,thresholdMs:this.holdMs,reached,latched:this.fired,externalReturnEnabled:false}};
     }
   }
   return {defaults,layout,PanelInput};

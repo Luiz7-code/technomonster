@@ -178,7 +178,7 @@ Perfis calibrados exigem identificação e quantidades de botões/eixos correspo
 
 ## Retorno externo — ainda desativado
 
-Retenção de × (K2), duração `holdMs` configurável; padrão `null`. Soltar, perder foco, desconectar ou interromper a leitura reinicia a contagem. Um disparo por retenção, preservado nas mudanças de contexto, inclusive pausa. Pressões breves pausam ou confirmam imediatamente; manter ou soltar não confirma outra opção. O retorno ao launcher continua desativado. A calibração elétrica permanece idêntica; só as funções mudaram.
+Retenção conjunta de ★ (K3) + △ (K1), duração `holdMs` configurável; padrão `null`. Soltar qualquer um, perder foco, desconectar ou interromper a leitura reinicia a contagem. Um disparo por retenção, preservado nas mudanças de contexto, inclusive pausa. Pressões breves continuam coletando recicláveis e armazenando eletrônicos. × (K2) apenas pausa ou confirma e não participa do retorno. O retorno ao launcher continua desativado. A calibração elétrica permanece idêntica; só as funções mudaram.
 
 A futura ativação está centralizada em `ArcadeGame.externalReturn` (`enabled:false`, `handler:null`). A duração é parte do perfil. Não existe mecanismo de saída instalado. **Manter desativado até Gomes definir tempo e contrato do launcher.** Não presumir caminho, fechar janela ou atribuir função ao botão branco.
 
