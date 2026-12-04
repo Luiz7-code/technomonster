@@ -26,10 +26,11 @@
   }
   async function saveLocal(profile){
     if(!/^https?:$/.test(location.protocol)||!['127.0.0.1','localhost'].includes(location.hostname))throw Error('Abra o jogo pelo auxiliar local documentado em arcade/README.md.');
-    const capability=await fetch('/arcade/local-capability',{cache:'no-store'});if(!capability.ok)throw Error('Auxiliar local indisponível.');
+    const base=window.TECHNOMONSTER_HOST?.apiBase||'/arcade';
+    const capability=await fetch(base+'/local-capability',{cache:'no-store'});if(!capability.ok)throw Error('Auxiliar local indisponível.');
     const {token}=await capability.json();
-    const result=await fetch('/arcade/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Arcade-Token':token},body:JSON.stringify(A.validate(profile))});
-    if(!result.ok)throw Error('Gravação local recusada: '+await result.text());return 'arcade/arcade-config.js (auxiliar local)';
+    const result=await fetch(base+'/profile',{method:'POST',headers:{'Content-Type':'application/json','X-Arcade-Token':token},body:JSON.stringify(A.validate(profile))});
+    if(!result.ok)throw Error('Gravação local recusada: '+await result.text());return window.TECHNOMONSTER_HOST?'WePlay · calibração permanente':'arcade/arcade-config.js (auxiliar local)';
   }
   return {key,encode,load,saveBrowser,saveDirectory,saveLocal};
 });

@@ -41,7 +41,7 @@ const {chromium}=require(process.env.PLAYWRIGHT_MODULE||'playwright');
    await page.setViewportSize({width,height});
    for(const reason of ['voluntary','lives']){
     await end(reason,reason==='lives'?12346:12345);await page.evaluate(()=>{window.drawn=[];const draw=typeText;if(!window.captureResults){window.captureResults=true;typeText=(text,...args)=>{drawn.push(String(text));return draw(text,...args);};}});await page.waitForTimeout(120);
-    const text=await page.evaluate(()=>drawn);assert.ok(text.includes(reason==='lives'?'Game Over':'Corrida finalizada!'));assert.ok(text.some(t=>t.includes('RECORDE PESSOAL')));
+    await page.waitForFunction(title=>drawn.includes(title),reason==='lives'?'Game Over':'Corrida finalizada!');const text=await page.evaluate(()=>drawn);assert.ok(text.includes(reason==='lives'?'Game Over':'Corrida finalizada!'));assert.ok(text.some(t=>t.includes('RECORDE PESSOAL')));
     assert.ok(await page.evaluate(()=>uiActionButtons('GAMEOVER').every(b=>b.x>=0&&b.y>=0&&b.x+b.w<=canvas.width&&b.y+b.h<=canvas.height)));
     if(reason==='lives')assert.ok(await page.evaluate(()=>{const l=gameOverLayout();return l.buttons.every(b=>l.portrait?b.y>=l.art.y+l.art.h:b.x>=l.art.x+l.art.w*.535);}));
     if(shots)await page.screenshot({path:path.join(shots,`${reason}-${width}.png`)});

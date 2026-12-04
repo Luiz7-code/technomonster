@@ -4,9 +4,12 @@
   const A=window.ArcadeInput;
   let storage;try{storage=localStorage;}catch{}
   const loaded=ArcadeStorage.load(window.TECHNOMONSTER_ARCADE_CONFIG,storage);
-  const reader=new A.Reader(loaded.profile);
-  // External exit can only be installed explicitly after the launcher contract is defined.
-  const externalReturn={enabled:false,handler:null};
+  // Standalone remains unchanged. A hosted game owns the detector; WePlay owns navigation.
+  const hosted=!!(window.TECHNOMONSTER_HOST&&window.WePlayVoltar?.managedByGame);
+  const runtimeProfile=p=>hosted&&p?{...p,holdMs:p.holdMs??window.TECHNOMONSTER_HOST.holdMs}:p;
+  const reader=new A.Reader(runtimeProfile(loaded.profile));
+  const externalReturn={enabled:hosted,handler:hosted?()=>window.WePlayVoltar.voltar():null};
+  if(hosted)window.TechnoMonsterBeforeExit=()=>window.ScoreStorage?.refresh();
   function context(){return [gameState,tutorialPromptVisible(),titleUI.pending,tutorial.active?tutorial.step:''].join('|');}
   function suspend(){reader.reset();}
   function codeFor(command){
@@ -34,7 +37,7 @@
       if(state.combo.reached&&externalReturn.enabled&&typeof externalReturn.handler==='function')externalReturn.handler();
     }catch(error){suspend();window.ArcadeGame.lastError=error.message;}
   }
-  window.ArcadeGame={get ready(){return reader.ready && reader.context===context();},get profile(){return A.clone(reader.profile);},configure(profile){reader.configure(profile);this.profileSource='Temporária — sessão atual';},profileSource:loaded.source,externalReturn,suspend,
+  window.ArcadeGame={get ready(){return reader.ready && reader.context===context();},get profile(){return A.clone(reader.profile);},configure(profile){reader.configure(runtimeProfile(profile));this.profileSource='Temporária — sessão atual';},profileSource:loaded.source,externalReturn,suspend,
     pauseForSetup(){if(gameState==='PLAYING'){pauseOption=0;gameState='PAUSED';}suspend();},lastState:null,lastError:null};
   window.addEventListener('blur',suspend);window.addEventListener('focus',suspend);
   document.addEventListener('visibilitychange',suspend);

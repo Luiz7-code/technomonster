@@ -42,15 +42,15 @@
       <button id="arcade-guide">2. Calibrar os nove comandos</button><button id="arcade-skip">Pular etapa / deixar sem vínculo</button><button id="arcade-cancel">Cancelar captura</button>
       <output id="arcade-status" role="status" aria-live="polite"></output>
       <div class="arcade-scroll"><table><thead><tr><th>Comando</th><th>Sinal</th><th>Ajustar</th></tr></thead><tbody id="arcade-bindings"></tbody></table></div>
-      <label>Tempo de retenção ★ + △ (K3 + K1) (segundos; vazio = indefinido) <input id="arcade-duration" type="number" min="0.1" max="60" step="0.1"></label><small>Retorno externo DESATIVADO. Esta duração só habilita o detector; não executa saída.</small>
+      <label>Tempo de retenção ★ + △ (K3 + K1) (segundos; vazio = indefinido) <input id="arcade-duration" type="number" min="0.1" max="60" step="0.1"></label><small>${window.TECHNOMONSTER_HOST?'No WePlay, segure ★ + △ para voltar ao menu geral. Vazio usa o tempo do launcher.':'Retorno externo DESATIVADO. Esta duração só habilita o detector; não executa saída.'}</small>
       <label>Importar configuração JSON <input id="arcade-import" type="file" accept=".json,application/json"></label>
       <output id="arcade-import-status" role="status" aria-live="polite">Selecione o JSON exportado pela calibração.</output>
-      <h3>Salvar a calibração</h3><p>Arquivo permanente: autorize a pasta que contém o index.html deste TechnoMonster. A gravação mantém uma cópia .bak anterior.</p>
+      <h3>Salvar a calibração</h3><p id="arcade-save-help">Arquivo permanente: autorize a pasta que contém o index.html deste TechnoMonster. A gravação mantém uma cópia .bak anterior.</p>
       <button id="arcade-save-file">Autorizar pasta e salvar permanentemente</button><button id="arcade-save-local">Salvar pelo auxiliar local</button>
       ${dialog?'<button id="arcade-save-browser">Salvar neste navegador</button>':''}
       <output id="arcade-save-status" role="status" aria-live="polite">Configuração temporária; nenhuma gravação realizada nesta tela.</output>
-      <small>Salvar neste navegador não grava a pasta e pode ser perdido ao limpar dados. Se a autorização de pasta não existir, use o auxiliar offline descrito em arcade/README.md.</small>
-      <h3>Persistência das pontuações</h3><p>As corridas são gravadas automaticamente no arquivo local. Se o navegador solicitar autorização da pasta, conceda-a aqui; nenhuma confirmação é necessária após cada partida.</p>
+      <small id="arcade-browser-help">Salvar neste navegador não grava a pasta e pode ser perdido ao limpar dados. Se a autorização de pasta não existir, use o auxiliar offline descrito em arcade/README.md.</small>
+      <h3>Persistência das pontuações</h3><p id="arcade-scores-help">As corridas são gravadas automaticamente no arquivo local. Se o navegador solicitar autorização da pasta, conceda-a aqui; nenhuma confirmação é necessária após cada partida.</p>
       <button id="scores-authorize">Autorizar pasta para pontuações</button>
       <output id="scores-storage-status" role="status" aria-live="polite">Consultando armazenamento…</output>
       <button id="arcade-json">Exportar JSON</button><button id="arcade-js">Exportar arcade-config.js</button>
@@ -106,6 +106,16 @@
         saveStatus('GRAVAÇÃO PERMANENTE CONCLUÍDA: '+destination+'. O jogo dessa pasta carregará o perfil ao reabrir.');
       }catch(error){saveStatus('Gravação NÃO confirmada: '+error.message+' O perfil em uso não foi substituído por esta operação.');}
       finally{saving=false;$('arcade-save-file').disabled=$('arcade-save-local').disabled=false;}
+    }
+    if(window.TECHNOMONSTER_HOST){
+      $('arcade-save-local').textContent='Salvar permanentemente no WePlay';
+      $('arcade-save-file').hidden=true;
+      $('arcade-save-help').textContent='O WePlay salva a calibração fora da pasta do jogo e mantém uma cópia anterior. Nenhuma autorização de pasta é necessária.';
+      $('arcade-browser-help').hidden=true;
+      $('arcade-scores-help').textContent='As corridas concluídas são salvas automaticamente pelo servidor local do WePlay. Mantenha o launcher aberto.';
+      const browser=$('arcade-save-browser');if(browser)browser.hidden=true;
+      $('scores-authorize').hidden=true;
+      saveStatus(window.TECHNOMONSTER_HOST.profileError||'Perfil carregado do armazenamento do WePlay. Salve aqui somente se recalibrar.');
     }
     $('arcade-save-file').onclick=()=>permanent(false);
     $('arcade-save-local').onclick=()=>permanent(true);

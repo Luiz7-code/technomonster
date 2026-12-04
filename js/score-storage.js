@@ -10,7 +10,8 @@
   const DB_STORE = 'handles';
   const DB_KEY = 'game-directory:' + root.location.pathname;
   const DIRECTORY_LOCK = 'technomonster-score-write:' + DB_KEY;
-  const HELPER = '/arcade/scores';
+  const HELPER_BASE = root.TECHNOMONSTER_HOST?.apiBase || '/arcade';
+  const HELPER = HELPER_BASE + '/scores';
   let scores = [];
   let pending = [];
   let legacyScores = [];
@@ -280,12 +281,12 @@
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 1200);
     try {
-      const health = await helperRequest('/arcade/health', { cache: 'no-store', signal: controller.signal });
+      const health = await helperRequest(HELPER_BASE + '/health', { cache: 'no-store', signal: controller.signal });
       if (health.service !== 'technomonster-local') return false;
-      const capability = await helperRequest('/arcade/local-capability', { cache: 'no-store', signal: controller.signal });
+      const capability = await helperRequest(HELPER_BASE + '/local-capability', { cache: 'no-store', signal: controller.signal });
       if (typeof capability.token !== 'string' || !capability.token) throw new Error('Auxiliar local sem token válido.');
       helperToken = capability.token;
-      method = 'Auxiliar Python (localhost)';
+      method = root.TECHNOMONSTER_HOST ? 'WePlay · arquivo permanente' : 'Auxiliar Python (localhost)';
       return true;
     } catch {
       return false;
