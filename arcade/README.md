@@ -4,7 +4,7 @@
 
 A integração Arcade está incorporada à `main`. Execução offline por `index.html`, recursos locais e integração independente dos outros jogos. Teclado/mouse continuam funcionando para desenvolvimento, mas as instruções do jogador são sempre de fliperama. F8 abre a manutenção.
 
-O usuário confirmou funcionamento físico das quatro botoeiras no Windows. Relato anterior da ARC-968: Generic USB Joystick, Vendor 0079 / Product 0006, 12 botões, 10 eixos, nove sinais e simultaneidade funcionando por file://. A9 repousa em aproximadamente 3,285714. **O gabinete Linux Mint e o painel completo ainda precisam de validação física.**
+O usuário confirmou K1–K4 no Windows e forneceu em 04/12/2026 a calibração de L1 e das quatro direções; o perfil completo está incluído no arquivo do jogo. Relato anterior da ARC-968: Generic USB Joystick, Vendor 0079 / Product 0006, 12 botões, 10 eixos, nove sinais e simultaneidade funcionando por file://. A9 repousa em aproximadamente 3,285714. **O gabinete Linux Mint e o painel completo ainda precisam de validação física.**
 
 ## Painel oficial
 
@@ -14,8 +14,8 @@ O usuário confirmou funcionamento físico das quatro botoeiras no Windows. Rela
 | Superior esquerdo | K2 | × X | B1 | Pausar / retomar / confirmar |
 | Inferior central | K3 | ★ Estrela | B2 | Armazenar eletrônico |
 | Superior direito | K4 | □ Quadrado | B3 | Plantar |
-| Último à direita | L1 (antigo K5) | ○ Círculo | A calibrar | Pular / pulo duplo |
-| À esquerda | Joystick | Verde | A calibrar | Navegar |
+| Último à direita | L1 (antigo K5) | ○ Círculo | B6 | Pular / pulo duplo |
+| À esquerda | Joystick | Verde | A0 / A1 | Navegar |
 
 Botão branco isolado: **alimentação elétrica**, sem função no software. Não presumir índices Windows no Linux.
 
@@ -241,3 +241,11 @@ O código integrado está na `main`; nenhuma alteração no launcher externo foi
 - `node scripts/test-assets.cjs`: decodifica todas as imagens, fontes e trilhas de execução via `file://`, com rede bloqueada. Usa a mesma configuração Playwright dos demais testes de navegador.
 
 Os testes existentes de tutorial, Arcade, calibração, pontuações e encerramentos permanecem necessários. Os estudos em `docs/arte/` não são dependências do jogo. `*.sh` mantém LF por `.gitattributes`, inclusive quando o checkout ocorre no Windows.
+
+## Perfil físico confirmado em 04/12/2026
+
+O arquivo `arcade-config.js` inclui os nove comandos: K1=B0, K2=B1, K3=B2, K4=B3, L1=B6; cima=A1 negativo, baixo=A1 positivo, esquerda=A0 negativo, direita=A0 positivo. O neutro de A0/A1 foi preservado com a precisão do JSON exportado: `-0.003921568393707275` (aproximadamente -0,004). A9 não é usado para navegar.
+
+O export recebido continha K1–K4 vazios; esses campos foram preenchidos com as quatro ligações anteriormente confirmadas, sem apagar as funções existentes. O perfil identifica a controladora `Generic   USB  Joystick   (Vendor: 0079 Product: 0006)`, com 12 botões e 10 eixos. Não é necessário importar o JSON para usar este padrão. O joystick navega nas interfaces; ○ continua sendo o botão de pulo durante a partida.
+
+A calibração F8 permanece disponível. Uma configuração antiga salva no navegador contra o arquivo anterior (`null`) deixa de prevalecer quando este novo arquivo é carregado; uma nova calibração pode ser salva normalmente. O perfil mantém `holdMs: null` e o retorno externo desativado. No Linux Mint, confirme rapidamente a detecção e as direções: se o identificador ou os sinais diferirem, use F8 para recalibrar, sem alterar o restante do jogo.
