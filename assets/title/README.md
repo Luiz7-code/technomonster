@@ -2,13 +2,13 @@
 
 ## Camadas animadas
 
-`cidade-ceu-limpo.png` é o fundo fixo atual; `nuvens-camada.png`, `monstrinho-camada.png` e `arvore-camada.png` são PNGs com transparência real. Apenas os recortes recebem transformações. A imagem original permanece como fallback caso alguma camada não carregue. Não há deformação de regiões do cenário. `cidade-sem-personagens.png` preserva a etapa anterior, com nuvens fixas.
+`cidade-ceu-limpo.png` é o fundo fixo atual; `nuvens-camada.png`, `monstrinho-camada.png` e `arvore-camada.png` são PNGs com transparência real. Apenas os recortes recebem transformações. A imagem original permanece como fallback caso alguma camada não carregue. Não há deformação de regiões do cenário. `../../docs/arte/historico/cidade-sem-personagens.png` preserva a etapa anterior, com nuvens fixas.
 
 As nuvens se deslocam lentamente em uma camada independente, com margem nas laterais e borda inferior suavizada em um Canvas auxiliar criado uma única vez. O sol e a arquitetura ficam fixos. A preferência de movimento reduzido desativa o deslocamento.
 
 ### Prompts das nuvens (ImageGen integrado)
 
-Referência de ambas as imagens: `cidade-sem-personagens.png`.
+Referência de ambas as imagens: `../../docs/arte/historico/cidade-sem-personagens.png`.
 
 - `cidade-ceu-limpo.png`: Use case: precise-object-edit. Edit target: this exact painting. Produce a background plate for an animated game. Remove ONLY the peach and purple clouds in the upper sky, filling with a smooth subtly brush-textured twilight sky, plum on left and glowing peach around the sun. Keep the sun at EXACT same position and size. Preserve EVERY building, distant skyline, chimney smoke, vegetation, ground, colors, and canvas composition exactly. No cropping or zoom. No new objects. No clouds in sky, no character, no tree, no text. Upper sky is calm painted atmosphere so separate transparent clouds can be animated over it.
 - `nuvens-camada.png`: Use case: background-extraction. Reference: supplied painted city. Extract ONLY the warm peach and dusky purple cloud formations from the upper sky as a genuine transparent PNG overlay. Keep the same full landscape aspect ratio and cloud positions: clouds mainly across the top and upper right, left quarter calm nearly empty, bottom 58 percent fully transparent. Preserve gorgeous fine gouache brush texture and feathery cloud edges. Remove ALL sky backdrop, sun and sun disc, buildings, smoke, vegetation, ground and everything else. No sun anywhere, no solid backdrop or checkerboard painted in, no text. Only cloud pigment on genuine transparent alpha. The cloud bank will slide across a separate sky in a Canvas game. Full composition matching reference, not a tight crop.
@@ -19,7 +19,7 @@ Prompts usados para separar as camadas:
 - Personagem: Extract ONLY the green one-eyed mascot and its yellow triangular antenna from this game painting onto a genuinely transparent background. Preserve exactly its hand-painted identity: single green rounded rectangular limbless body, light green belly, one white eye RED iris black pupil, two white teeth, yellow antenna. NO arms, legs, feet, clothes, ground, foliage, architecture or shadow. Deliver a tightly cropped portrait cutout with small transparent padding, complete antenna visible. Preserve reference proportions, no redesign. Transparent alpha everywhere outside the mascot.
 - Árvore: Extract ONLY the large tree on the far right from this game painting as a standalone hand-painted tree cutout on genuine transparent background. Include its entire leafy yellow-green canopy and branching brown trunk down to ground level. Complete any branches/canopy clipped by right image boundary naturally. Keep same illustration style, warm sunlight, leaf clusters and delicate brush texture. No ground, flowers, ivy below roof, buildings, sky, character, border, or shadow. Tightly crop around whole tree with small transparent padding. Transparent alpha everywhere outside leaves and trunk.
 
-`cidade-ilustrada.png`: pintura local gerada com a ferramenta integrada ImageGen para o TechnoMonster, derivada de `assets/concepts/tela-inicial-conceito-v1.png`. Não contém botões ou textos; toda a interface e as camadas ambientais animadas são desenhadas em Canvas por `js/title-art.js`. O menu usa a renderização vetorial anterior como alternativa caso a imagem não carregue. Nenhum recurso é buscado na internet durante o jogo.
+`cidade-ilustrada.png`: pintura local gerada com a ferramenta integrada ImageGen para o TechnoMonster, derivada de `docs/arte/conceitos/tela-inicial-conceito-v1.png`. Não contém botões ou textos; toda a interface e as camadas ambientais animadas são desenhadas em Canvas por `js/title-art.js`. O menu usa a renderização vetorial anterior como alternativa caso a imagem não carregue. Nenhum recurso é buscado na internet durante o jogo.
 
 ## Prompt de geração
 

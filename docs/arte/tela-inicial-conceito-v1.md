@@ -1,8 +1,8 @@
 # Tela inicial — conceito ilustrado v1
 
-Imagem: [conceito ilustrado](../../assets/concepts/tela-inicial-conceito-v1.png).
+Imagem: [conceito ilustrado](conceitos/tela-inicial-conceito-v1.png).
 
-Registro de exploração visual gerado com a ferramenta integrada ImageGen em 25/11/2026, a partir de `assets/previews/title-preview.png`. Não substitui o menu executável em Canvas. Sem commit ou publicação automática.
+Registro de exploração visual gerado com a ferramenta integrada ImageGen em 25/11/2026, a partir de `docs/arte/previews/title-preview.png`. Não substitui o menu executável em Canvas. Sem commit ou publicação automática.
 
 ## Prompt utilizado
 

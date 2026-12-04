@@ -1,6 +1,6 @@
 // Screen presentation shares typography, wrapping and mouse targets.
 const gameOverArtwork=new Image();
-gameOverArtwork.src='encerramento-v1.png';
+gameOverArtwork.src='assets/results/encerramento-voluntario.png';
 const GAMEOVER_ART_WIDTH=1672;
 const GAMEOVER_ART_HEIGHT=941;
 

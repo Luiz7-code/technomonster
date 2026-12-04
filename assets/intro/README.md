@@ -6,9 +6,9 @@ A abertura atual percorre uma pintura panorâmica do mar poluído diante das cas
 - `lixo-flutuante-camadas.png`: quatro recortes pintados com transparência, usados em 76 objetos que boiam independentemente.
 - `terraco-aproximacao.png`: arte de detalhe para o plano próximo.
 - `broto-camada.png`: broto pintado com transparência real.
-- `cais-abertura.png` e `cais-abertura-vertical.png`: propostas anteriores preservadas como registro, sem uso na abertura atual.
+- `../../docs/arte/historico/cais-abertura.png` e `../../docs/arte/historico/cais-abertura-vertical.png`: propostas anteriores preservadas como registro, sem uso na abertura atual.
 
-Gerados com a ferramenta integrada ImageGen. Referência estilística: `../title/cidade-sem-personagens.png`; as versões vertical e do broto usam o novo cais como referência. O personagem reutiliza `../title/monstrinho-camada.png`, sem alterações corporais ou de paleta.
+Gerados com a ferramenta integrada ImageGen. Referência estilística: `../../docs/arte/historico/cidade-sem-personagens.png`; as versões vertical e do broto usam o novo cais como referência. O personagem reutiliza `../title/monstrinho-camada.png`, sem alterações corporais ou de paleta.
 
 `js/intro-art.js` desenha a cena e guarda uma versão fria da pintura em Canvas auxiliar. A câmera fica no mar até 2,4 s, percorre a paisagem até 7,2 s e aproxima o personagem até 9,9 s. O personagem já existe no cenário desde o primeiro quadro; a câmera o revela. A luz e as cores retornam gradualmente após a aproximação, junto ao broto. A introdução mantém 15,5 segundos, trilha, legendas e controles de pular. O desfecho passa por uma luz quente antes de revelar o menu. Movimento reduzido mantém a câmera fixa. Imagens ausentes usam a sequência vetorial existente. Nenhum recurso externo é carregado em tempo de execução.
 

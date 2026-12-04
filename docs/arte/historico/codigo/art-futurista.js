@@ -1,5 +1,4 @@
-// TESTE ESTILO 2 — metrópole tecnológica noturna.
-// Alternative to art.js / teste_estilo1.js: load only one style at a time.
+// Archived visual study: futuristic night city. Not loaded by the game.
 // Background lighting is restrained; saturated halos belong to gameplay cues.
 // Rendering only: world coordinates and collision boxes belong to the simulation.
 const ART = { ink: '#111b32', paper: '#e1edf5', mint: '#a8df9b', teal: '#657fa6', copper: '#b4a3d4' };

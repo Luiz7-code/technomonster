@@ -1,5 +1,5 @@
-// TESTE ESTILO 1 — cidade ilustrada ao entardecer.
-// Alternative to art.js: load only one style file in index.html.
+// Official city art: illustrated city at dusk.
+// Shared drawing helpers and game rendering; loaded once by index.html.
 // Warm plaster, ceramic roofs, violet atmospheric layers and botanical details.
 // Rendering only: world coordinates and collision boxes belong to the simulation.
 const ART = { ink: '#38374e', paper: '#fff0d5', mint: '#a8df9b', teal: '#638f8e', copper: '#dc936e' };

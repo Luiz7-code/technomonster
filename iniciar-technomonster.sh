@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 PYTHON=${PYTHON:-python3}
 
 if ! command -v "$PYTHON" >/dev/null 2>&1; then
@@ -14,14 +14,29 @@ if ! "$PYTHON" -c 'import sys; sys.exit(0 if sys.version_info >= (3, 8) else 1)'
   exit 1
 fi
 
-PROJECT_ID=$("$PYTHON" -c 'import hashlib,sys; print(hashlib.sha256(sys.argv[1].encode("utf-8")).hexdigest()[:16])' "$ROOT")
+# Browser arguments are positional parameters, never parsed as shell code.
+if [ "${1:-}" = "--stop" ]; then
+  if [ "$#" -ne 1 ]; then echo "Use --stop sem outros argumentos." >&2; exit 1; fi
+  exec "$PYTHON" "$ROOT/arcade/local-save.py" --stop
+fi
+if [ "${1:-}" = "--" ]; then shift; fi
+if [ "$#" -gt 0 ] && [ -z "${TECHNOMONSTER_BROWSER:-}" ]; then
+  echo "Defina TECHNOMONSTER_BROWSER para passar argumentos ao navegador." >&2
+  exit 1
+fi
+if [ -n "${TECHNOMONSTER_BROWSER:-}" ] && ! command -v "$TECHNOMONSTER_BROWSER" >/dev/null 2>&1; then
+  echo "Erro: o navegador definido em TECHNOMONSTER_BROWSER não foi encontrado." >&2
+  exit 1
+fi
+
+PROJECT_ID=$("$PYTHON" -c 'import hashlib,sys; from pathlib import Path; print(hashlib.sha256(str(Path(sys.argv[1]).resolve()).encode("utf-8")).hexdigest()[:16])' "$ROOT")
 GAME_URL=http://127.0.0.1:8765/index.html
 LOG_DIR=${XDG_CACHE_HOME:-"$HOME/.cache"}/technomonster
 LOG_FILE=$LOG_DIR/local-save.log
 mkdir -p "$LOG_DIR"
 
 health_project() {
-  "$PYTHON" -c 'import json,sys,urllib.request; data=json.load(urllib.request.urlopen("http://127.0.0.1:8765/arcade/health",timeout=0.4)); print(data.get("project",""))' 2>/dev/null || true
+  "$PYTHON" -c 'import json,sys,urllib.request; opener=urllib.request.build_opener(urllib.request.ProxyHandler({})); data=json.load(opener.open("http://127.0.0.1:8765/arcade/health",timeout=0.4)); print(data.get("project", "") if isinstance(data,dict) and data.get("service")=="technomonster-local" else "outro-servico")' 2>/dev/null || true
 }
 
 RUNNING_PROJECT=$(health_project)
@@ -38,6 +53,8 @@ if [ "$RUNNING_PROJECT" != "$PROJECT_ID" ]; then
     RUNNING_PROJECT=$(health_project)
     if [ "$RUNNING_PROJECT" = "$PROJECT_ID" ]; then break; fi
     if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      RUNNING_PROJECT=$(health_project)
+      if [ "$RUNNING_PROJECT" = "$PROJECT_ID" ]; then break; fi
       echo "Erro: o auxiliar local não iniciou. Consulte $LOG_FILE" >&2
       exit 1
     fi
@@ -51,11 +68,7 @@ if [ "$RUNNING_PROJECT" != "$PROJECT_ID" ]; then
 fi
 
 if [ -n "${TECHNOMONSTER_BROWSER:-}" ]; then
-  if ! command -v "$TECHNOMONSTER_BROWSER" >/dev/null 2>&1; then
-    echo "Erro: o navegador definido em TECHNOMONSTER_BROWSER não foi encontrado." >&2
-    exit 1
-  fi
-  "$TECHNOMONSTER_BROWSER" "$GAME_URL" >/dev/null 2>&1 &
+  "$TECHNOMONSTER_BROWSER" "$@" "$GAME_URL" >/dev/null 2>&1 &
 elif command -v xdg-open >/dev/null 2>&1; then
   xdg-open "$GAME_URL" >/dev/null 2>&1 &
 else

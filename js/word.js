@@ -602,7 +602,7 @@ function drawItems() {
   paintItems();
 }
 
-// Rendering delegates share the palette and drawing helpers in art.js.
+// Rendering delegates share the palette and drawing helpers in art-cidade.js.
 function drawObstacles() {
   paintObstacles();
 }

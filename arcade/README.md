@@ -108,7 +108,7 @@ O script identifica sua própria pasta, verifica Python 3.8+, inicia ou reutiliz
 TECHNOMONSTER_BROWSER=firefox sh iniciar-technomonster.sh
 ```
 
-O jogo será servido em `http://127.0.0.1:8765/index.html`. Mantenha o auxiliar em execução enquanto joga; ele grava cada corrida em `data/scores.json`, cria backup, sincroniza o arquivo em disco e usa substituição atômica sob bloqueio concorrente. Ao reiniciar o auxiliar, os recordes são carregados do arquivo. O script guarda o log em `~/.cache/technomonster/local-save.log`. Para encerrar o auxiliar, feche o processo Python correspondente ou reinicie o equipamento.
+O jogo será servido em `http://127.0.0.1:8765/index.html`. Mantenha o auxiliar em execução enquanto joga; ele grava cada corrida em `data/scores.json`, cria backup, sincroniza o arquivo em disco e usa substituição atômica sob bloqueio concorrente. Ao reiniciar o auxiliar, os recordes são carregados do arquivo. O script guarda o log em `~/.cache/technomonster/local-save.log`. Fechar o navegador não encerra o auxiliar: ele permanece disponível para a próxima partida. Novas execuções reutilizam a mesma instância; outra cópia ou serviço ocupando a porta não é encerrado nem substituído.
 
 Também é possível iniciar o auxiliar manualmente:
 
@@ -117,6 +117,34 @@ python3 arcade/local-save.py
 ```
 
 Depois abra a URL local acima. Em manutenção, F8 mostra **Auxiliar Python (localhost)** quando a API local está respondendo. Não use a URL de outro jogo: o servidor só atende loopback e recusa requisições que não pertençam à origem local autorizada. Os arquivos de pontuação não são publicados como conteúdo HTTP estático.
+
+### Argumentos opcionais do navegador
+
+`TECHNOMONSTER_BROWSER` contém somente o executável, nunca uma linha de comando. Passe os argumentos depois do nome do script; cada argumento é preservado com `"$@"`, sem `eval` ou divisão de texto. A URL local é adicionada ao final. Sem configuração, permanece a abertura pelo navegador padrão com `xdg-open`.
+
+```sh
+TECHNOMONSTER_BROWSER=firefox sh iniciar-technomonster.sh
+TECHNOMONSTER_BROWSER=firefox sh iniciar-technomonster.sh --kiosk
+TECHNOMONSTER_BROWSER=google-chrome sh iniciar-technomonster.sh --new-window
+TECHNOMONSTER_BROWSER=microsoft-edge sh iniciar-technomonster.sh --new-window
+TECHNOMONSTER_BROWSER=firefox sh iniciar-technomonster.sh --profile "/caminho/perfil do fliperama"
+```
+
+Use o nome real do navegador instalado. Argumentos exigem um navegador explícito; não são repassados ao `xdg-open`. O separador opcional `--` permite encaminhar um primeiro argumento que coincida com uma opção do script. Quiosque é opcional: o launcher compartilhado não é alterado.
+
+### Encerramento manual seguro
+
+Na pasta da cópia que deseja encerrar:
+
+```sh
+sh iniciar-technomonster.sh --stop
+# Alternativa direta, inclusive no Windows (use python se necessário):
+python3 arcade/local-save.py --stop
+```
+
+O comando confere a identidade do projeto, a instância ativa e uma credencial local exclusiva em `data/.local-server.json`. Solicita o encerramento por loopback; não procura nem mata processos por nome, PID ou porta. O token usado pelo navegador para salvar pontuações/calibração não permite encerrar o servidor. A pasta `data/` não é servida como arquivo estático, nem versionada. No Linux, o arquivo de controle é criado com acesso somente ao usuário.
+
+Arquivo de controle ausente, inválido, antigo ou pertencente a outra instância causa recusa segura. Nenhum processo de outro jogo é encerrado. Instâncias antigas, iniciadas antes deste mecanismo, precisam ser fechadas manualmente no terminal que as iniciou; não há tentativa de matar processos automaticamente. Feche o jogo antes do encerramento manual para evitar novas corridas enquanto o arquivo estiver indisponível. Pontuações, backup e calibração são preservados.
 
 ### Integração com o menu externo
 
@@ -204,3 +232,12 @@ Testes de navegador exigem Playwright/navegador já instalados na máquina de de
 5. Definir com Gomes a duração e o mecanismo de retorno externo; somente então ativá-lo.
 
 O código integrado está na `main`; nenhuma alteração no launcher externo foi feita. O relato de funcionamento de quatro botoeiras no Windows é físico; as verificações desta rodada são remotas/simuladas e não substituem a validação Linux Mint.
+
+## Verificações de manutenção
+
+- `python scripts/check-references.py`: caminhos locais e capitalização exata.
+- `python arcade/tests/server-lifecycle.test.py`: servidor isolado, reutilização e encerramento autenticado; recusa outra cópia/serviço.
+- `python scripts/test-launcher.py`: inicializador real com navegador simulado, argumentos literais, aberturas simultâneas, logs e parada. Exige shell POSIX e porta 8765 livre; recusa testar se houver um serviço existente. No Windows, configure `TEST_SHELL` para o `sh.exe` do Git Bash.
+- `node scripts/test-assets.cjs`: decodifica todas as imagens, fontes e trilhas de execução via `file://`, com rede bloqueada. Usa a mesma configuração Playwright dos demais testes de navegador.
+
+Os testes existentes de tutorial, Arcade, calibração, pontuações e encerramentos permanecem necessários. Os estudos em `docs/arte/` não são dependências do jogo. `*.sh` mantém LF por `.gitattributes`, inclusive quando o checkout ocorre no Windows.

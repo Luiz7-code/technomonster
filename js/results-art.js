@@ -1,7 +1,7 @@
 // Both endings share layout, score persistence and input handling.
 // The loss illustration is static and drawn in full, without filters or cropping.
 const lossResultImage = new Image();
-lossResultImage.src = 'assets/results/encerramento-derrota-v1.png';
+lossResultImage.src = 'assets/results/encerramento-derrota.png';
 function resultColor(color) {
   if (gameOverReason !== 'lives') return color;
   return ({

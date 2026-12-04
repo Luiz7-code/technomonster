@@ -5,6 +5,11 @@ import json
 import os
 from pathlib import Path
 import secrets
+import socket
+import sys
+import time
+import urllib.request
+import urllib.error
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import tempfile
 import threading
@@ -14,6 +19,8 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parent.parent
 TARGET = ROOT / 'arcade' / 'arcade-config.js'
 SCORES_DIR = ROOT / 'data'
+CONTROL_FILE = SCORES_DIR / '.local-server.json'
+SERVER_PORT = 8765
 COMMANDS = ('K1', 'K2', 'K3', 'K4', 'L1', 'UP', 'DOWN', 'LEFT', 'RIGHT')
 SCORE_VERSION = 1
 MAX_SCORES = 5
@@ -259,7 +266,7 @@ class Handler(SimpleHTTPRequestHandler):
     def do_GET(self):
         if not self.safe(): self.send_error(403); return
         if self.path == '/arcade/health':
-            _send_json(self, 200, {'service': 'technomonster-local', 'project': PROJECT_ID})
+            _send_json(self, 200, {'service': 'technomonster-local', 'project': PROJECT_ID, 'instance': getattr(self.server, 'instance', None)})
             return
         if self.path == '/arcade/local-capability':
             if not self.same_origin(): self.send_error(403); return
@@ -284,6 +291,17 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(403); return
         super().do_GET()
     def do_POST(self):
+        if self.path == '/arcade/shutdown':
+            # Separate capability: browser score/profile tokens cannot stop the service.
+            token = getattr(self.server, 'control_token', None)
+            if (not self.safe() or not token or
+                    self.headers.get('X-Technomonster-Project') != PROJECT_ID or
+                    not secrets.compare_digest(self.headers.get('X-Technomonster-Control', ''), token)):
+                self.send_error(403)
+                return
+            _send_json(self, 200, {'stopping': True, 'project': PROJECT_ID})
+            threading.Thread(target=self.server.shutdown, daemon=True).start()
+            return
         if not self.safe() or self.path not in ('/arcade/profile', '/arcade/scores') or not self.same_origin() or not secrets.compare_digest(self.headers.get('X-Arcade-Token',''), self.server.token):
             # Drain a bounded request so Windows can deliver the error before closing.
             try: length = int(self.headers.get('Content-Length', '0'))
@@ -313,18 +331,111 @@ class Handler(SimpleHTTPRequestHandler):
         except (OSError, ScoreStoreError) as error:
             _send_json(self, 500, {'error': str(error)})
 
-if __name__ == '__main__':
+def running_server():
+    # No proxies: control traffic belongs exclusively to the local loopback.
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    with opener.open('http://127.0.0.1:{}/arcade/health'.format(SERVER_PORT), timeout=1) as response:
+        value = json.load(response)
+        if not isinstance(value, dict):
+            raise ValueError('Identificação inválida do serviço local.')
+        return value
+
+def stop_local_server():
     try:
-        with score_lock(SCORES_DIR):
-            initial, recovered = read_score_store(SCORES_DIR)
-        print('Arquivo de pontuações disponível: {} registro(s){}.'.format(
-            len(initial['scores']), ' (backup recuperado)' if recovered else ''), flush=True)
-    except (OSError, ScoreStoreError) as error:
-        print('ERRO no arquivo de pontuações: {}'.format(error), flush=True)
-    server = ThreadingHTTPServer(('127.0.0.1', 8765), functools.partial(Handler, directory=str(ROOT)))
+        health = running_server()
+    except (OSError, ValueError):
+        print('Nenhum auxiliar identificável nesta porta; nenhum processo foi encerrado.')
+        return 1
+    if health.get('service') != 'technomonster-local' or health.get('project') != PROJECT_ID:
+        print('A porta pertence a outro serviço ou outra cópia; nenhum processo foi encerrado.')
+        return 1
+    try:
+        control = json.loads(CONTROL_FILE.read_text(encoding='utf-8'))
+        if (control.get('project') != PROJECT_ID or not control.get('instance') or
+                control['instance'] != health.get('instance') or not control.get('token')):
+            raise ValueError('Identidade da instância não corresponde ao arquivo local.')
+        request = urllib.request.Request(
+            'http://127.0.0.1:{}/arcade/shutdown'.format(SERVER_PORT), data=b'',
+            headers={'X-Technomonster-Project': PROJECT_ID,
+                     'X-Technomonster-Control': control['token']})
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(request, timeout=2) as response:
+            if not json.load(response).get('stopping'):
+                raise ValueError('Encerramento não confirmado.')
+        for _ in range(40):
+            try:
+                if running_server().get('instance') != control['instance']:
+                    break
+            except (OSError, ValueError):
+                break
+            time.sleep(.05)
+        else:
+            raise ValueError('O servidor ainda está encerrando; tente novamente mais tarde.')
+        print('Auxiliar desta cópia encerrado. Pontuações e calibração preservadas.')
+        return 0
+    except (OSError, ValueError, KeyError) as error:
+        print('Não foi possível encerrar com segurança: {}'.format(error))
+        return 1
+
+class LocalHTTPServer(ThreadingHTTPServer):
+    allow_reuse_address = os.name != 'nt'
+
+    def server_bind(self):
+        if os.name == 'nt':
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+def start_local_server():
+    try:
+        health = running_server()
+    except (OSError, ValueError):
+        health = None
+    if health is not None:
+        if health.get('service') == 'technomonster-local' and health.get('project') == PROJECT_ID:
+            print('Auxiliar desta cópia já está em execução; reutilize a URL local.')
+            return 0
+        print('Porta ocupada por outro serviço ou cópia; nenhum processo foi alterado.')
+        return 1
+    # Bind before touching runtime files. A competing start cannot replace the
+    # running instance's capability or create a second listener.
+    try:
+        server = LocalHTTPServer(('127.0.0.1', SERVER_PORT), functools.partial(Handler, directory=str(ROOT)))
+    except OSError as error:
+        print('Não foi possível iniciar o auxiliar: {}'.format(error))
+        return 1
     server.token = secrets.token_urlsafe(32)
+    server.control_token = secrets.token_urlsafe(32)
+    server.instance = secrets.token_hex(16)
     server.scores_dir = SCORES_DIR
-    print('TechnoMonster local: http://127.0.0.1:8765/index.html#arcade-config', flush=True)
-    print('Somente este jogo. Ctrl+C encerra. Python 3.8+ necessário.', flush=True)
-    try: server.serve_forever()
-    except KeyboardInterrupt: server.server_close()
+    control = {'project': PROJECT_ID, 'instance': server.instance, 'token': server.control_token}
+    try:
+        # atomic_score_write creates a private temporary file (0600 on Linux).
+        atomic_score_write(CONTROL_FILE, json.dumps(control).encode('utf-8'))
+        try:
+            with score_lock(SCORES_DIR):
+                initial, recovered = read_score_store(SCORES_DIR)
+            print('Arquivo de pontuações disponível: {} registro(s){}.'.format(
+                len(initial['scores']), ' (backup recuperado)' if recovered else ''), flush=True)
+        except (OSError, ScoreStoreError) as error:
+            print('ERRO no arquivo de pontuações: {}'.format(error), flush=True)
+        print('TechnoMonster local: http://127.0.0.1:{}/index.html#arcade-config'.format(SERVER_PORT), flush=True)
+        print('Somente este jogo. --stop encerra esta cópia. Python 3.8+ necessário.', flush=True)
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+        try:
+            if json.loads(CONTROL_FILE.read_text(encoding='utf-8')).get('instance') == server.instance:
+                CONTROL_FILE.unlink()
+        except (OSError, ValueError):
+            pass
+    return 0
+
+if __name__ == '__main__':
+    if sys.argv[1:] == ['--stop']:
+        sys.exit(stop_local_server())
+    if sys.argv[1:]:
+        print('Uso: python3 arcade/local-save.py [--stop]')
+        sys.exit(1)
+    sys.exit(start_local_server())
